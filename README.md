@@ -64,7 +64,7 @@ Nothing below has a placeholder on the site: unset details are simply hidden.
 | `/orders/<id>` (and Ozow's `/order/<id>`) | `/order/<id>` order details and live tracking |
 | `/orders` | `/history` |
 | `/book` | `/order/new` |
-| `/kyc` | `/kyc` documents + Persona identity check |
+| `/kyc` | `/kyc` verification documents (ID, selfie holding the ID, licences) |
 
 The app's router is `src/lib/deepLinks.ts`. "Open in the app" uses `com.laundromatmarketplace://open/<path>`
 (iOS) or an `intent:` URL with a Play Store fallback (Android).
