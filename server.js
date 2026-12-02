@@ -91,6 +91,9 @@ const PUBLIC_CONFIG = Object.freeze({
   supabaseUrl: (env.SUPABASE_URL || '').replace(/\/+$/, ''),
   supabaseAnonKey: env.SUPABASE_ANON_KEY || '',
   recaptchaEnterpriseSiteKey: env.RECAPTCHA_ENTERPRISE_SITE_KEY || '',
+  // Account emails (confirm email, reset password) in M&M's branded template via the auth-email
+  // edge function; falls back to Firebase's own email if that function is off or fails.
+  brandedAuthEmails: env.BRANDED_AUTH_EMAILS === 'true',
   googleMapsApiKey: env.GOOGLE_MAPS_API_KEY || '',
 });
 
