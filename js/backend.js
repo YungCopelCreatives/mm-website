@@ -188,7 +188,7 @@ export async function signUp({ full_name, email, phone, password }) {
   try {
     const { user } = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(user, { displayName: full_name }).catch(() => {});
-    await sendEmailVerification(user, { url: `${location.origin}/account` }).catch(() => {});
+    await sendVerificationEmail(user).catch(() => {});
     return user;
   } catch (e) { pendingProfileExtra = null; throw friendlyAuthError(e); }
 }
@@ -206,6 +206,7 @@ export async function googleSignIn() {
 }
 export async function resetPassword(email) {
   guard();
+  if (await brandedAuthEmail({ type: 'reset', email })) return;
   try { await sendPasswordResetEmail(auth, email, { url: `${location.origin}/login` }); } catch (e) {
     if (e?.code === 'auth/user-not-found') return; // never reveal whether an account exists
     throw friendlyAuthError(e);
@@ -214,7 +215,27 @@ export async function resetPassword(email) {
 export async function resendVerification() {
   guard();
   if (!auth.currentUser) throw new Error('Please sign in first.');
-  await sendEmailVerification(auth.currentUser, { url: `${location.origin}/account` });
+  await sendVerificationEmail(auth.currentUser);
+}
+
+/**
+ * Sends a confirm-email or password-reset email in M&M's branded template (auth-email edge
+ * function). Returns false when that is off or fails, so the caller sends Firebase's own email.
+ * A rate limit (429) is shown to the person instead of sending another email.
+ */
+async function brandedAuthEmail(body) {
+  if (!cfg.brandedAuthEmails) return false;
+  try {
+    await callFunction('auth-email', { body });
+    return true;
+  } catch (e) {
+    if (e?.status === 429) throw e;
+    return false;
+  }
+}
+async function sendVerificationEmail(user) {
+  if (await brandedAuthEmail({ type: 'verify' })) return;
+  await sendEmailVerification(user, { url: `${location.origin}/account` });
 }
 /** Re-reads the Firebase user (after they click the verification link) and syncs the profile. */
 export async function refreshVerification() {
