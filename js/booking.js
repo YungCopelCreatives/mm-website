@@ -8,6 +8,8 @@ import {
 } from './orders-api.js';
 import { isConfigured, resendVerification, refreshVerification } from './backend.js';
 import { attachAutocomplete } from './maps.js';
+import { getLaundromatHours } from './public-api.js';
+import { weekFromRows, pickupDays, slotText, parseSlotText } from './slots.js';
 
 const KEY = 'mm.booking.v1';
 const STEPS = ['Your laundry', 'Pickup', 'Review and pay'];
@@ -26,34 +28,45 @@ let quote = null;
 let quoteKey = '';
 let root = null;
 let walletBalance = null; // signed-in customer's M&M wallet (null = unknown / not loaded)
+let hours = null;        // { week, isDefault } of the chosen laundromat (null = loading)
+let hoursFor = '';
 
 function defaults() {
   return {
     step: 0, service: 'wash_fold', basket_size: 'small', item_count: 1,
     address_mode: 'new', address_id: null, address: { address: '', unit: '', lat: null, lng: null },
+    delivery_same: true, delivery_mode: 'new', delivery_address_id: null, delivery_address: { address: '', unit: '', lat: null, lng: null },
     laundromat_id: '', pickup_date: '', pickup_slot: '', detergent: '', notes: '', promo_code: '',
     request_id: null, terms: false, payment_method: 'ozow',
   };
 }
 const save = () => store.set(KEY, draft);
 
-function days(n = 7) {
-  const out = [];
-  const now = new Date();
-  for (let i = 0; i < n; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-    const id = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const label = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-ZA', { weekday: 'long' });
-    out.push({ id, label: `${label}, ${d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })}` });
-  }
-  return out;
+// Pickup windows come from the chosen laundromat's opening hours, in South African time
+// (js/slots.js, the same rules create-order enforces). Booking is open at any hour; the earliest
+// window is the next one the laundromat is open for.
+const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function dayName(date, list) {
+  const d = new Date(`${date}T00:00:00Z`);
+  const today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.now() + 26 * 3600e3).toISOString().slice(0, 10);
+  const name = date === today ? 'Today' : date === tomorrow ? 'Tomorrow' : WEEKDAY[d.getUTCDay()];
+  return list ? `${name}, ${d.getUTCDate()} ${MONTH[d.getUTCMonth()]}` : name;
 }
-function slotsFor(dateId) {
-  const today = days(1)[0].id;
-  if (dateId !== today) return TIME_SLOTS;
-  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
-  // at least 60 minutes' notice for a same-day slot
-  return TIME_SLOTS.filter((s) => { const [h, m] = s.start.split(':').map(Number); return h * 60 + m - nowMin >= 60; });
+const pickupOptions = () => (hours ? pickupDays(hours.week, new Date()) : []);
+function windowLabel(text) {
+  const p = parseSlotText(text);
+  return p ? `${dayName(p.date, true)}, ${p.start} – ${p.end}` : '';
+}
+async function loadHours() {
+  const id = draft.laundromat_id;
+  if (!id || hoursFor === id) return;
+  hours = null; hoursFor = id;
+  const rows = await getLaundromatHours(id);
+  if (draft.laundromat_id !== id) return;
+  hours = weekFromRows(rows);
+  if (draft.step === 1) draw();
 }
 
 // ---------- render ----------
@@ -154,37 +167,65 @@ function stepLaundry() {
     </div>`;
 }
 
+function addressBlock(kind, user) {
+  const pre = kind === 'pickup' ? '' : 'dl_';
+  const a = kind === 'pickup' ? draft.address : draft.delivery_address;
+  const mode = kind === 'pickup' ? draft.address_mode : draft.delivery_mode;
+  const chosenId = kind === 'pickup' ? draft.address_id : draft.delivery_address_id;
+  const useSaved = user && addresses.length && mode === 'saved';
+  return html`
+    ${user && addresses.length ? html`
+      <div class="tiles">
+        ${addresses.map((x) => html`<label class="tile"><input type="radio" name="${pre}address_pick" value="${x.id}" ${raw(useSaved && chosenId === x.id ? 'checked' : '')}>
+          <span class="tile-body"><span><span class="tile-title">${x.label || 'Saved address'}</span><br><span class="tile-meta break">${x.address}</span></span></span></label>`)}
+        <label class="tile"><input type="radio" name="${pre}address_pick" value="new" ${raw(!useSaved ? 'checked' : '')}><span class="tile-body"><span class="tile-title">Use a different address</span></span></label>
+      </div>` : ''}
+    <div ${raw(useSaved ? 'hidden' : '')} class="mt-4" id="${pre}newAddress">
+      <div class="field"><label class="label" for="${pre}bkAddress">Street address</label>
+        <input class="input" id="${pre}bkAddress" name="${pre}address" autocomplete="${kind === 'pickup' ? 'street-address' : 'off'}" maxlength="300" value="${a.address}" ${raw(useSaved ? '' : 'required')} placeholder="Start typing, then pick your address"></div>
+      <div class="field"><label class="label" for="${pre}bkUnit">Unit, complex or gate code <span class="t-tertiary">(optional)</span></label>
+        <input class="input" id="${pre}bkUnit" name="${pre}unit" maxlength="120" value="${a.unit}"></div>
+    </div>`;
+}
+
 function stepPickup() {
   const { user } = ctx.getSession();
-  const dayList = days();
-  if (!draft.pickup_date || !dayList.some((d) => d.id === draft.pickup_date)) draft.pickup_date = dayList[0].id;
-  let slots = slotsFor(draft.pickup_date);
-  if (!slots.length) { draft.pickup_date = dayList[1].id; slots = slotsFor(draft.pickup_date); }
-  if (!slots.some((s) => s.id === draft.pickup_slot)) draft.pickup_slot = slots[0]?.id || '';
-  const useSaved = user && addresses.length && draft.address_mode === 'saved';
+  const shop = laundromats?.find((x) => x.id === draft.laundromat_id)?.name || 'This laundromat';
+  const options = pickupOptions();
+  const all = options.flatMap((d) => d.slots);
+  if (options.length && !all.some((s) => slotText(s) === draft.pickup_slot)) {
+    draft.pickup_date = options[0].date;
+    draft.pickup_slot = slotText(options[0].slots[0]);
+  }
+  const day = options.find((d) => d.date === draft.pickup_date) || options[0];
+  const first = all[0];
+  const openSoon = first && first.startAt.getTime() - Date.now() < 3 * 3600e3;
+  const note = !first ? '' : openSoon
+    ? `Pickup times follow ${shop}'s opening hours.`
+    : `${shop} is closed right now. You can still book: the earliest pickup is ${dayName(first.date).toLowerCase().replace(/^(?!today|tomorrow)(.)/, (c) => `on ${c.toUpperCase()}`)} at ${first.start}.`;
   return html`
     <div class="stack-6">
       <fieldset class="fieldset">
         <legend class="t-h3">Pickup address</legend>
-        ${user && addresses.length ? html`
-          <div class="tiles">
-            ${addresses.map((a) => html`<label class="tile"><input type="radio" name="address_pick" value="${a.id}" ${raw(useSaved && draft.address_id === a.id ? 'checked' : '')}>
-              <span class="tile-body"><span><span class="tile-title">${a.label || 'Saved address'}</span><br><span class="tile-meta break">${a.address}</span></span></span></label>`)}
-            <label class="tile"><input type="radio" name="address_pick" value="new" ${raw(!useSaved ? 'checked' : '')}><span class="tile-body"><span class="tile-title">Use a different address</span></span></label>
-          </div>` : ''}
-        <div ${raw(useSaved ? 'hidden' : '')} class="mt-4" id="newAddress">
-          <div class="field"><label class="label" for="bkAddress">Street address</label>
-            <input class="input" id="bkAddress" name="address" autocomplete="street-address" maxlength="300" value="${draft.address.address}" ${raw(useSaved ? '' : 'required')} placeholder="Street, suburb and city"></div>
-          <div class="field"><label class="label" for="bkUnit">Unit, complex or gate code <span class="t-tertiary">(optional)</span></label>
-            <input class="input" id="bkUnit" name="unit" maxlength="120" value="${draft.address.unit}"></div>
-        </div>
+        ${addressBlock('pickup', user)}
       </fieldset>
-      <div class="form-grid form-grid-2">
-        <div class="field"><label class="label" for="bkDate">Pickup day</label>
-          <select class="select" id="bkDate" name="pickup_date" required>${dayList.map((d) => html`<option value="${d.id}" ${raw(draft.pickup_date === d.id ? 'selected' : '')}>${d.label}</option>`)}</select></div>
-        <div class="field"><label class="label" for="bkSlot">Pickup time</label>
-          <select class="select" id="bkSlot" name="pickup_slot" required>${slots.map((s) => html`<option value="${s.id}" ${raw(draft.pickup_slot === s.id ? 'selected' : '')}>${s.label}</option>`)}</select></div>
-      </div>
+      <fieldset class="fieldset">
+        <legend class="t-h3">Delivery address</legend>
+        <label class="check"><input type="checkbox" name="delivery_same" ${raw(draft.delivery_same !== false ? 'checked' : '')}> <span>Deliver to the pickup address</span></label>
+        <div id="deliveryBlock" class="mt-4" ${raw(draft.delivery_same !== false ? 'hidden' : '')}>${addressBlock('delivery', user)}</div>
+      </fieldset>
+      ${!hours ? html`<div class="skeleton" style="height:96px"></div>` : !options.length ? html`
+        <div class="notice notice-warning">${shop} isn't open for pickups in the next 7 days. Please choose another laundromat.</div>` : html`
+        <div class="stack-3">
+          <p class="t-small t-secondary">${note}</p>
+          <div class="form-grid form-grid-2">
+            <div class="field"><label class="label" for="bkDate">Pickup day</label>
+              <select class="select" id="bkDate" name="pickup_date" required>${options.map((d) => html`<option value="${d.date}" ${raw(day.date === d.date ? 'selected' : '')}>${dayName(d.date, true)}</option>`)}</select></div>
+            <div class="field"><label class="label" for="bkSlot">Pickup time</label>
+              <select class="select" id="bkSlot" name="pickup_slot" required>${day.slots.map((s) => html`<option value="${slotText(s)}" ${raw(draft.pickup_slot === slotText(s) ? 'selected' : '')}>${s.start} – ${s.end}</option>`)}</select></div>
+          </div>
+          <p class="t-caption t-secondary">Get reminders before pickup in the M&amp;M app, where you can also track your driver.</p>
+        </div>`}
       <div class="field"><label class="label" for="bkNotes">Notes for the driver and laundromat <span class="t-tertiary">(optional)</span></label>
         <textarea class="textarea" id="bkNotes" name="notes" maxlength="300" placeholder="For example: intercom 12, wash darks cold">${draft.notes}</textarea></div>
     </div>`;
@@ -195,8 +236,9 @@ function stepReview() {
   const verified = Boolean(user?.emailVerified || profile?.is_verified);
   const svc = SERVICES[draft.service];
   const addr = draft.address_mode === 'saved' ? addresses.find((a) => a.id === draft.address_id)?.address : draft.address.address;
-  const slot = TIME_SLOTS.find((s) => s.id === draft.pickup_slot);
-  const day = days().find((d) => d.id === draft.pickup_date);
+  const dropAddr = draft.delivery_same !== false ? '' : draft.delivery_mode === 'saved'
+    ? addresses.find((a) => a.id === draft.delivery_address_id)?.address
+    : [draft.delivery_address.address, draft.delivery_address.unit].filter(Boolean).join(', ');
   return html`
     <div class="stack-6">
       <div class="card stack-3">
@@ -207,7 +249,8 @@ function stepReview() {
       <div class="card stack-3">
         <div class="row-between"><h2 class="t-h4">Pickup</h2><button type="button" class="btn btn-tertiary btn-sm" data-goto="1">Change</button></div>
         <p class="t-secondary break">${addr || ''}${draft.address_mode === 'new' && draft.address.unit ? ` (${draft.address.unit})` : ''}</p>
-        <p class="t-secondary">${day?.label || draft.pickup_date}, ${slot?.label || ''}</p>
+        <p class="t-secondary">${windowLabel(draft.pickup_slot)}</p>
+        ${dropAddr ? html`<p class="t-secondary break">Deliver to ${dropAddr}</p>` : ''}
       </div>
       <div class="field" style="max-width:360px"><label class="label" for="bkPromo">Promo code <span class="t-tertiary">(optional)</span></label>
         <div class="row"><input class="input" id="bkPromo" name="promo_code" maxlength="32" value="${draft.promo_code}" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="btn btn-secondary" data-action="apply-promo">Apply</button></div></div>
@@ -291,6 +334,8 @@ function draw() {
     </div>`);
   const addr = $('#bkAddress', root);
   if (addr) attachAutocomplete(addr, ({ address, lat, lng }) => { draft.address = { ...draft.address, address, lat, lng }; addr.value = address; save(); });
+  const drop = $('#dl_bkAddress', root);
+  if (drop) attachAutocomplete(drop, ({ address, lat, lng }) => { draft.delivery_address = { ...draft.delivery_address, address, lat, lng }; drop.value = address; save(); });
 }
 
 function redrawSummary() { const el = $('#bookSummary', root); if (el) render(el, summary()); }
@@ -369,6 +414,18 @@ function readStep(form) {
       draft.address_mode = 'new';
       if (draft.address_id && !addresses.some((a) => a.id === draft.address_id)) draft.address_id = null;
     }
+    draft.delivery_same = f.get('delivery_same') === 'on';
+    if (!draft.delivery_same) {
+      const dpick = f.get('dl_address_pick');
+      if (dpick && dpick !== 'new') { draft.delivery_mode = 'saved'; draft.delivery_address_id = dpick; }
+      else {
+        const typed = String(f.get('dl_address') || '').trim();
+        if (typed !== draft.delivery_address.address) draft.delivery_address = { ...draft.delivery_address, address: typed, lat: null, lng: null };
+        draft.delivery_address.unit = String(f.get('dl_unit') || '').trim();
+        draft.delivery_mode = 'new';
+        if (draft.delivery_address_id && !addresses.some((a) => a.id === draft.delivery_address_id)) draft.delivery_address_id = null;
+      }
+    }
     draft.pickup_date = f.get('pickup_date') || draft.pickup_date;
     draft.pickup_slot = f.get('pickup_slot') || draft.pickup_slot;
     draft.notes = String(f.get('notes') || '').trim();
@@ -405,8 +462,21 @@ async function pay(form, button) {
       draft.address_id = saved.id;
       save();
     }
+    let deliveryAddressId = addressId;
+    if (draft.delivery_same === false) {
+      deliveryAddressId = draft.delivery_address_id;
+      if (draft.delivery_mode === 'new' && !deliveryAddressId) {
+        const saved = await addAddress(user.uid, {
+          label: 'Delivery', address: [draft.delivery_address.address, draft.delivery_address.unit].filter(Boolean).join(', '),
+          latitude: draft.delivery_address.lat, longitude: draft.delivery_address.lng,
+        });
+        deliveryAddressId = saved.id;
+        draft.delivery_address_id = saved.id;
+        save();
+      }
+    }
     if (!draft.request_id) { draft.request_id = uuid(); save(); }
-    const result = await createOrder(draft, { addressId, requestId: draft.request_id, returnUrl: returnUrlFor(draft.request_id) });
+    const result = await createOrder(draft, { addressId, deliveryAddressId, requestId: draft.request_id, returnUrl: returnUrlFor(draft.request_id) });
     store.set('mm.lastOrder', { id: result.order_id, at: Date.now() });
     if (result.payment_url && isSafePaymentUrl(result.payment_url)) {
       store.remove(KEY);
@@ -439,15 +509,34 @@ function bind() {
       save();
       return;
     }
-    if (t.name === 'pickup_date') {
-      draft.pickup_date = t.value;
-      const slots = slotsFor(t.value);
-      $('#bkSlot', root).innerHTML = slots.map((s) => `<option value="${s.id}">${s.label}</option>`).join('');
-      draft.pickup_slot = slots[0]?.id || '';
+    if (t.name === 'dl_address_pick') {
+      const isNew = t.value === 'new';
+      $('#dl_newAddress', root).hidden = !isNew;
+      $('#dl_bkAddress', root).required = isNew;
+      draft.delivery_mode = isNew ? 'new' : 'saved';
+      draft.delivery_address_id = isNew ? null : t.value;
       save();
       return;
     }
-    if (t.name === 'laundromat_id') { draft.laundromat_id = t.value; quote = null; save(); loadLaundromatPricing(); return; }
+    if (t.name === 'delivery_same') {
+      draft.delivery_same = t.checked;
+      $('#deliveryBlock', root).hidden = t.checked;
+      const input = $('#dl_bkAddress', root);
+      if (input) input.required = !t.checked && draft.delivery_mode !== 'saved';
+      save();
+      return;
+    }
+    if (t.name === 'pickup_date') {
+      draft.pickup_date = t.value;
+      const day = pickupOptions().find((d) => d.date === t.value);
+      const slots = day ? day.slots : [];
+      $('#bkSlot', root).innerHTML = slots.map((s) => `<option value="${slotText(s)}">${s.start} – ${s.end}</option>`).join('');
+      draft.pickup_slot = slots[0] ? slotText(slots[0]) : '';
+      save();
+      return;
+    }
+    if (t.name === 'pickup_slot') { draft.pickup_slot = t.value; save(); return; }
+    if (t.name === 'laundromat_id') { draft.laundromat_id = t.value; quote = null; save(); loadLaundromatPricing(); loadHours(); return; }
     if (t.name === 'terms') { draft.terms = t.checked; save(); }
     if (t.name === 'payment_method') { readStep($('#bookForm', root)); draft.payment_method = t.value === 'wallet' ? 'wallet' : 'ozow'; save(); draw(); }
   });
@@ -497,6 +586,7 @@ export async function showBooking({ query, session }, context) {
   if (!root.dataset.bound) { bind(); root.dataset.bound = '1'; }
   draft = { ...defaults(), ...(store.get(KEY) || {}) };
   draft.address = { ...defaults().address, ...(draft.address || {}) };
+  draft.delivery_address = { ...defaults().delivery_address, ...(draft.delivery_address || {}) };
   const qs = query.get('service');
   if (qs && SERVICES[qs]) { draft = { ...draft, service: qs, step: 0 }; history.replaceState({}, '', '/book'); }
   const size = query.get('size');
@@ -506,6 +596,7 @@ export async function showBooking({ query, session }, context) {
   draw();
 
   loadLaundromatPricing();
+  loadHours();
   if (laundromats === null) {
     listLaundromats().then((l) => { laundromats = l; }).catch((err) => { console.warn('laundromats', err?.message); laundromats = []; }).finally(() => {
       if (draft.laundromat_id && laundromats.length && !laundromats.some((x) => x.id === draft.laundromat_id)) { draft.laundromat_id = ''; draft.step = 0; save(); }
