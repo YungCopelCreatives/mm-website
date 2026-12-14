@@ -252,7 +252,7 @@ const CONFIG_JS = `window.__MM_CONFIG__ = Object.freeze(${JSON.stringify(PUBLIC_
 const SPA_ROUTES = new Set([
   '/', '/services', '/how-it-works', '/about', '/faq', '/contact', '/business', '/drive', '/partners',
   '/book', '/orders', '/account', '/login', '/signup', '/forgot-password',
-  '/privacy', '/terms', '/garment-care', '/accessibility', '/kyc',
+  '/privacy', '/terms', '/garment-care', '/accessibility', '/kyc', '/delete-account',
 ]);
 const DYNAMIC_ROUTES = [/^\/orders\/[0-9a-f-]{36}$/i];
 const NOINDEX = ['/book', '/orders', '/account', '/login', '/signup', '/forgot-password', '/kyc'];
