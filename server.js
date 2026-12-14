@@ -48,7 +48,8 @@ const SITE = Object.freeze({
   supportPhone: clean(env.CONTACT_PHONE, 30),          // TODO(owner): e.g. +27 21 000 0000
   supportEmail: clean(env.CONTACT_EMAIL, 254),         // TODO(owner): e.g. support@your-domain.co.za
   privacyEmail: clean(env.PRIVACY_EMAIL || env.CONTACT_EMAIL, 254), // TODO(owner): Information Officer (POPIA)
-  supportHours: clean(env.SUPPORT_HOURS, 120),         // TODO(owner): e.g. Monday to Sunday, 07:00 to 20:00
+  // Live chat hours; keep in step with platform_settings 'support' (admin dashboard, Chats tab)
+  supportHours: clean(env.SUPPORT_HOURS, 120) || '07:00 to 20:00 every day',
   serviceAreas: clean(env.SERVICE_AREAS, 200),         // TODO(owner): e.g. Johannesburg, Pretoria, Cape Town
   appStoreUrl: httpsUrl(env.APP_STORE_URL, /(^|\.)apple\.com$/i),            // TODO(owner): App Store listing
   playStoreUrl: httpsUrl(env.PLAY_STORE_URL, /(^|\.)play\.google\.com$/i),   // TODO(owner): Google Play listing
