@@ -430,7 +430,10 @@ function drawStart(body, foot) {
     </div>
     <form class="chat-start" data-chat-start novalidate>
       <p class="t-small t-secondary">Or chat with a person. ${hours ? (hours.open_now ? `We reply ${esc(hours.promise)}.` : `Our team is here ${esc(hours.hours_text)}, so we reply ${esc(hours.promise)}.`) : ''} Have an account? <a class="text-link" href="/login?next=${esc(encodeURIComponent(location.pathname))}" data-link>Log in</a> to chat with your order history.</p>
-      <div class="field"><label class="label" for="chatName">Name</label><input class="input" id="chatName" name="name" autocomplete="name" required maxlength="80"></div>
+      <div class="chat-name-row">
+        <div class="field"><label class="label" for="chatName">First name</label><input class="input" id="chatName" name="firstName" autocomplete="given-name" required maxlength="40"></div>
+        <div class="field"><label class="label" for="chatSurname">Surname</label><input class="input" id="chatSurname" name="surname" autocomplete="family-name" required maxlength="40"></div>
+      </div>
       <div class="field"><label class="label" for="chatEmail">Email</label><input class="input" id="chatEmail" name="email" type="email" autocomplete="email" required maxlength="254"><span class="hint">So we can reply if you leave the page.</span></div>
       <div class="field"><label class="label" for="chatFirst">Message</label><textarea class="textarea" id="chatFirst" name="message" required maxlength="${MAX}" rows="3"></textarea></div>
       <div class="chat-suggest" data-chat-suggest aria-live="polite"></div>
@@ -462,12 +465,14 @@ function drawStart(body, foot) {
   });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const name = form.name.value.trim();
+    const first = form.firstName.value.trim().replace(/\s+/g, ' ');
+    const surname = form.surname.value.trim().replace(/\s+/g, ' ');
+    const name = `${first} ${surname}`;
     const email = form.email.value.trim();
     const message = form.message.value.trim();
-    for (const el of [form.name, form.email, form.message]) el.removeAttribute('aria-invalid');
-    const bad = !name ? form.name : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? form.email : !message ? form.message : null;
-    if (bad) { bad.setAttribute('aria-invalid', 'true'); bad.focus(); setStatus(form, 'Fill in your name, a valid email and a message.', 'error'); return; }
+    for (const el of [form.firstName, form.surname, form.email, form.message]) el.removeAttribute('aria-invalid');
+    const bad = !first ? form.firstName : !surname ? form.surname : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? form.email : !message ? form.message : null;
+    if (bad) { bad.setAttribute('aria-invalid', 'true'); bad.focus(); setStatus(form, 'Fill in your first name, surname, a valid email and a message.', 'error'); return; }
     const btn = $('button[type="submit"]', form);
     btn.disabled = true;
     setStatus(form, 'Starting chat');

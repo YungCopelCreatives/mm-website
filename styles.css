@@ -599,4 +599,5 @@ main:has(> .page:not([hidden]) > .section-subtle:last-child) + .site-footer { ma
 .chat-suggest-item summary { cursor: pointer; font-size: 14px; line-height: 20px; font-weight: var(--w-medium); }
 .chat-suggest-item p { margin-top: var(--s-2); }
 .chat-start .field + .field { margin-top: 0; }
+.chat-name-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
 @media print { .chat-launcher, .chat-panel { display: none !important; } }
