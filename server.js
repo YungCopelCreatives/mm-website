@@ -255,8 +255,8 @@ const SPA_ROUTES = new Set([
   '/book', '/orders', '/account', '/login', '/signup', '/forgot-password',
   '/privacy', '/terms', '/garment-care', '/accessibility', '/kyc', '/delete-account',
 ]);
-const DYNAMIC_ROUTES = [/^\/orders\/[0-9a-f-]{36}$/i];
-const NOINDEX = ['/book', '/orders', '/account', '/login', '/signup', '/forgot-password', '/kyc'];
+const DYNAMIC_ROUTES = [/^\/orders\/[0-9a-f-]{36}$/i, /^\/t\/[0-9a-f]{32}$/i];
+const NOINDEX = ['/book', '/orders', '/account', '/login', '/signup', '/forgot-password', '/kyc', '/t'];
 const isNoindex = (p) => NOINDEX.some((x) => p === x || p.startsWith(x + '/'));
 
 /* ========================================================================
@@ -440,7 +440,7 @@ ${[...SPA_ROUTES].filter((r) => !isNoindex(r)).map((r) => `  <url>
 function sendIndex(req, res, status = 200) {
   const p = req.path.replace(/\/+$/, '') || '/';
   const known = SPA_ROUTES.has(p);
-  const route = status !== 200 ? '404' : known ? p : p.startsWith('/orders/') ? '/orders/:id' : '404';
+  const route = status !== 200 ? '404' : known ? p : p.startsWith('/orders/') ? '/orders/:id' : p.startsWith('/t/') ? '/t/:token' : '404';
   res.status(status);
   if (status !== 200 || isNoindex(p)) res.setHeader('X-Robots-Tag', 'noindex');
   // One cached copy per distinct page (dynamic order pages and 404s all share one).
