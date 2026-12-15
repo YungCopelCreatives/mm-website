@@ -8,8 +8,14 @@
 //               token kept in this browser (localStorage), new messages through the public
 //               Realtime broadcast channel 'support-guest-<topic>'. Visitors never load Firebase.
 //
+// Instant answers (js/help-articles.js, generated from the app's src/lib/helpCenter.ts): common
+// questions get an answer written by M&M straight away, in the browser, with no AI service. A typed
+// message that matches one is held until the visitor chooses "Send to our team"; safety problems,
+// requests for a person and anything we are not sure about go straight to the team.
+//
 // Loaded only when someone opens the chat (or has a chat in progress), so marketing pages stay light.
 import { $, esc, setStatus, toast } from './ui.js';
+import { classifyMessage, HELP_ARTICLES, helpTopics, searchHelp } from './help-articles.js';
 
 const cfg = window.__MM_CONFIG__ || {};
 const configured = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey);
@@ -31,6 +37,13 @@ let status = 'open';
 let isOpen = false;
 let started = null;
 let lastFocus = null;
+let hours = null;           // rpc support_hours: when the team is on and what to promise
+let rating = null;          // 'good' | 'bad' once rated
+let assists = [];           // instant answers shown in this browser only: { id, at, article, pending, state, safety }
+let direct = false;         // the visitor asked for the team: stop offering answers
+let rateChoice = null;
+const IN_PROGRESS_MS = 2 * 60 * 60 * 1000;
+const GUEST_TOPICS = ['prices', 'areas', 'turnaround', 'become-partner'];
 
 // ---------------------------------------------------------------- storage
 function readGuest() {
@@ -62,6 +75,7 @@ function start() {
   if (started) return started;
   started = (async () => {
     if (!configured) { mode = 'off'; return; }
+    guestRpc('support_hours', {}).then((h) => { hours = h; draw(); }, () => {});
     // Signed in (now or last visit): use the account's chat, shared with the app
     if (wasSignedIn()) {
       try {
@@ -87,12 +101,14 @@ async function startMember() {
   if (error || data?.success === false) throw new Error(data?.error || 'Chat could not start');
   chatId = data.chat.id;
   status = data.chat.status;
+  rating = data.chat.rating || null;
+  if (data.hours) hours = data.hours;
   mode = 'member';
   rtClient = sb;
   await refreshMember();
   channel = sb.channel(`web-support-${chatId}`)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages', filter: `chat_id=eq.${chatId}` }, (p) => receive(p.new))
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'support_chats', filter: `id=eq.${chatId}` }, (p) => { if (p.new?.status) { status = p.new.status; draw(); } })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'support_chats', filter: `id=eq.${chatId}` }, (p) => { if (p.new?.status) { status = p.new.status; if (p.new.rating !== undefined) rating = p.new.rating; draw(); } })
     .subscribe((st) => { if (st === 'SUBSCRIBED') refreshMember(); });
 }
 
@@ -129,6 +145,7 @@ async function startGuest() {
 async function refreshGuest() {
   const data = await guestRpc('support_guest_messages', { p_chat_id: guest.chat_id, p_token: guest.token });
   status = data.status;
+  rating = data.rating || null;
   merge(data.messages || []);
   draw();
 }
@@ -166,10 +183,10 @@ function markRead() {
   if (mode === 'member') backend.sb.rpc('support_mark_read', { p_chat_id: chatId }).then(() => {}, () => {});
 }
 
-async function send(body) {
+async function send(body, extra) {
   if (mode === 'member') {
     const { data, error } = await backend.sb.rpc('support_send', {
-      p_chat_id: chatId, p_body: body, p_context: { platform: 'website', page: location.pathname },
+      p_chat_id: chatId, p_body: body, p_context: { platform: 'website', page: location.pathname, ...(extra || {}) },
     });
     if (error) throw new Error('Your message was not sent. Try again.');
     if (data?.success === false) throw new Error(data.error);
@@ -184,6 +201,94 @@ async function send(body) {
   setTimeout(() => (mode === 'member' ? refreshMember() : refreshGuest().catch(() => {})), 600);
 }
 
+// ---------------------------------------------------------------- instant answers
+const audience = () => (mode === 'member' ? 'customer' : 'guest');
+const ACTION = {
+  track_order: ['Your orders', '/orders'], orders: ['Your orders', '/orders'], report_issue: ['Your orders', '/orders'],
+  new_order: ['Book a pickup', '/book'], privacy: ['Privacy policy', '/privacy'], account: ['Your account', '/account'], legal: ['Terms', '/terms'], wallet: ['Your account', '/account'],
+};
+function feedback(article, outcome) {
+  const args = { p_article: article.id, p_outcome: outcome, p_audience: audience(), p_source: 'website' };
+  (mode === 'member' ? backend.sb.rpc('support_help_feedback', args) : guestRpc('support_help_feedback', args)).then(() => {}, () => {});
+}
+const inProgress = () => {
+  const last = messages[messages.length - 1];
+  return !!last && status === 'open' && Date.now() - new Date(last.created_at).getTime() < IN_PROGRESS_MS;
+};
+function topicsFor() {
+  if (mode === 'member') return helpTopics('customer');
+  return GUEST_TOPICS.map((id) => HELP_ARTICLES.find((a) => a.id === id)).filter(Boolean);
+}
+function promiseLine() {
+  if (!hours) return 'A person from our team replies here';
+  return hours.open_now ? `Our team replies ${hours.promise}` : `Our team is back ${hours.promise}`;
+}
+function answerHtml(a) {
+  const links = (a.article.actions || []).map((id) => ACTION[id]).filter(Boolean)
+    .filter((v, i, arr) => arr.findIndex((x) => x[1] === v[1]) === i)
+    .map(([label, href]) => `<a class="btn btn-secondary btn-sm" href="${href}" data-link>${esc(label)}</a>`).join('');
+  const foot = a.state === 'open'
+    ? `${a.pending ? '<p class="t-small t-tertiary">Your message has not been sent yet.</p>' : ''}
+       <div class="chat-answer-actions">
+         <button class="btn btn-secondary btn-sm" type="button" data-answer-helped="${a.id}">That answers it</button>
+         <button class="btn btn-primary btn-sm" type="button" data-answer-escalate="${a.id}">${a.pending ? 'Send to our team' : 'Ask our team'}</button>
+       </div>`
+    : `<p class="t-small t-secondary">${a.state === 'helped' ? 'Glad that helped. Ask again any time.' : a.pending ? 'Sent to our team.' : 'Type your question below and our team will reply here.'}</p>`;
+  return `${a.pending ? `<div class="chat-msg chat-msg-mine"><div class="chat-bubble"><p>${esc(a.pending)}</p><span class="chat-time">Not sent yet</span></div></div>`
+                      : `<div class="chat-msg chat-msg-mine"><div class="chat-bubble"><p>${esc(a.article.title)}</p></div></div>`}
+    <div class="chat-msg"><span class="chat-who">M&amp;M help · automatic answer</span>
+      <div class="chat-answer">
+        <p class="chat-answer-title">${esc(a.article.title)}</p>
+        <p class="chat-answer-body">${esc(a.article.answer)}</p>
+        ${links ? `<div class="chat-answer-links">${links}</div>` : ''}
+        <div class="chat-answer-foot">${foot}</div>
+      </div>
+    </div>`;
+}
+function safetyHtml() {
+  return `<div class="chat-safety" role="alert"><p class="chat-answer-title">If you are in danger, call the police first</p>
+    <p class="chat-answer-body">We have sent your message to our team and flagged it. For an emergency, call 10111 now.</p>
+    <a class="btn btn-primary btn-sm" href="tel:10111">Call 10111</a></div>`;
+}
+function rateHtml() {
+  if (rating && !rateChoice) return '<p class="chat-day">Thanks for rating this chat. It helps us get better.</p>';
+  return `<div class="chat-answer" aria-label="Rate this chat">
+    <p class="chat-answer-title">How did we do?</p>
+    <div class="chat-answer-actions">
+      <button class="btn ${rateChoice === 'good' ? 'btn-primary' : 'btn-secondary'} btn-sm" type="button" data-rate="good">Good</button>
+      <button class="btn ${rateChoice === 'bad' ? 'btn-primary' : 'btn-secondary'} btn-sm" type="button" data-rate="bad">Not good</button>
+    </div>
+    ${rateChoice === 'bad' ? `<form class="chat-rate-form" data-rate-form>
+      <label class="label" for="chatRateComment">What should we have done better? (optional)</label>
+      <textarea class="textarea" id="chatRateComment" rows="3" maxlength="500"></textarea>
+      <button class="btn btn-primary btn-sm btn-block" type="submit">Send</button></form>` : ''}
+  </div>`;
+}
+async function rate(value, comment) {
+  try {
+    if (mode === 'member') {
+      const { data, error } = await backend.sb.rpc('support_rate', { p_chat_id: chatId, p_rating: value, p_comment: comment || null });
+      if (error || data?.success === false) throw new Error(data?.error || 'Your rating was not saved. Try again.');
+    } else {
+      await guestRpc('support_guest_rate', { p_chat_id: guest.chat_id, p_token: guest.token, p_rating: value, p_comment: comment || null });
+    }
+    rating = value; rateChoice = null;
+  } catch (err) { toast(err.message || 'Your rating was not saved. Try again.', 'negative'); }
+  draw();
+}
+async function escalate(id) {
+  const a = assists.find((x) => x.id === id);
+  if (!a || a.state !== 'open') return;
+  feedback(a.article, 'escalated');
+  direct = true;
+  if (a.pending) {
+    try { await send(a.pending, { instant_answer: a.article.id }); } catch (err) { toast(err.message || 'Your message was not sent. Try again.', 'negative'); return; }
+  }
+  a.state = 'escalated';
+  draw();
+  $('#chatInput', panel)?.focus();
+}
+
 // ---------------------------------------------------------------- UI
 const time = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', hour12: false }); };
 const day = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short' }); };
@@ -193,7 +298,7 @@ function shell() {
     <div class="chat-head">
       <div class="chat-head-text">
         <h2 class="chat-title" id="chatTitle">M&amp;M support</h2>
-        <p class="chat-sub">A person from our team replies here</p>
+        <p class="chat-sub" data-chat-sub>A person from our team replies here</p>
       </div>
       <button class="icon-btn" type="button" data-chat-close aria-label="Close chat">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -220,13 +325,20 @@ function draw() {
     foot.innerHTML = '';
     return;
   }
+  const sub = $('[data-chat-sub]', panel);
+  if (sub) sub.textContent = promiseLine();
   if (mode === 'start') { drawStart(body, foot); return; }
 
   let lastDay = '';
-  const rows = messages.map((m) => {
-    const d = day(m.created_at);
+  const timeline = [
+    ...messages.map((m) => ({ at: String(m.created_at), m })),
+    ...assists.map((a) => ({ at: a.at, a })),
+  ].sort((x, y) => x.at.localeCompare(y.at));
+  const rows = timeline.map(({ m, a, at }) => {
+    const d = day(at);
     const divider = d !== lastDay ? `<p class="chat-day">${esc(d)}</p>` : '';
     lastDay = d;
+    if (a) return divider + (a.safety ? safetyHtml() : answerHtml(a));
     const mine = !isStaff(m);
     const who = m.sender_role === 'system' ? 'M&amp;M' : 'M&amp;M support';
     return `${divider}<div class="chat-msg${mine ? ' chat-msg-mine' : ''}">
@@ -234,14 +346,33 @@ function draw() {
       <div class="chat-bubble"><p>${esc(m.message)}</p><span class="chat-time">${esc(time(m.created_at))}</span></div>
     </div>`;
   }).join('');
-  const intro = '<p class="chat-day">Ask us anything about bookings, orders, payments or partnering with M&amp;M.</p>';
-  const closedNote = status === 'closed' && messages.length ? '<p class="chat-day">This chat is resolved. Send a message to reopen it.</p>' : '';
+  const showTopics = !direct && !inProgress();
+  const intro = showTopics
+    ? `<div class="chat-topics"><p class="t-small t-secondary">What do you need help with? Common questions get an answer straight away; anything else goes to a person.</p>
+        <div class="chat-chips">${topicsFor().map((t) => `<button class="chip" type="button" data-topic="${t.id}">${esc(t.title)}</button>`).join('')}</div></div>`
+    : '<p class="chat-day">Ask us anything about bookings, orders, payments or partnering with M&amp;M.</p>';
+  const staffReplied = messages.some((m) => m.sender_role === 'admin');
+  const rateBlock = status === 'closed' && staffReplied ? rateHtml() : '';
+  const closedNote = status === 'closed' && messages.length ? rateBlock + '<p class="chat-day">This chat is resolved. Send a message to reopen it.</p>' : '';
   const guestNote = mode === 'guest' ? `<p class="chat-day">Chatting as ${esc(guest.name)}. <button class="chat-link" type="button" data-chat-reset>Start a new chat</button></p>` : '';
   const wasAtBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 80;
   body.innerHTML = intro + rows + closedNote + guestNote;
   if (wasAtBottom || !body.dataset.drawn) body.scrollTop = body.scrollHeight;
   body.dataset.drawn = '1';
   $('[data-chat-reset]', body)?.addEventListener('click', resetGuest);
+  body.querySelectorAll('[data-topic]').forEach((el) => el.addEventListener('click', () => {
+    const article = HELP_ARTICLES.find((x) => x.id === el.dataset.topic);
+    if (article) { assists.push({ id: `t${Date.now()}`, at: new Date().toISOString(), article, state: 'open' }); draw(); }
+  }));
+  body.querySelectorAll('[data-answer-helped]').forEach((el) => el.addEventListener('click', () => {
+    const a = assists.find((x) => x.id === el.dataset.answerHelped);
+    if (a && a.state === 'open') { a.state = 'helped'; feedback(a.article, 'helped'); draw(); }
+  }));
+  body.querySelectorAll('[data-answer-escalate]').forEach((el) => el.addEventListener('click', () => { el.disabled = true; escalate(el.dataset.answerEscalate); }));
+  body.querySelectorAll('[data-rate]').forEach((el) => el.addEventListener('click', () => {
+    if (el.dataset.rate === 'good') { rateChoice = 'good'; rate('good'); } else { rateChoice = 'bad'; draw(); }
+  }));
+  $('[data-rate-form]', body)?.addEventListener('submit', (e) => { e.preventDefault(); rate('bad', $('#chatRateComment', body).value.trim()); });
 
   if (!$('[data-chat-compose]', foot)) {
     foot.innerHTML = `
@@ -264,9 +395,19 @@ function draw() {
       const text = input.value.trim();
       const btn = $('.chat-send', form);
       if (!text || btn.disabled) return;
+      const intent = direct || inProgress() ? { kind: 'none' } : classifyMessage(text, audience());
+      if (intent.kind === 'answer') {
+        assists.push({ id: `a${Date.now()}`, at: new Date().toISOString(), article: intent.match.article, pending: text, state: 'open' });
+        input.value = '';
+        grow();
+        draw();
+        return;
+      }
       btn.disabled = true;
       try {
-        await send(text);
+        await send(text, intent.kind === 'urgent' ? { urgent: true } : undefined);
+        direct = true;
+        if (intent.kind === 'urgent') { assists.push({ id: `s${Date.now()}`, at: new Date().toISOString(), safety: true, state: 'escalated' }); draw(); }
         input.value = '';
         grow();
       } catch (err) {
@@ -282,24 +423,56 @@ function draw() {
 function drawStart(body, foot) {
   foot.innerHTML = '';
   body.innerHTML = `
+    <div class="chat-topics">
+      <p class="t-small t-secondary">Quick answers</p>
+      <div class="chat-chips">${topicsFor().map((t) => `<button class="chip" type="button" data-start-topic="${t.id}">${esc(t.title)}</button>`).join('')}</div>
+      <div data-start-answer></div>
+    </div>
     <form class="chat-start" data-chat-start novalidate>
-      <p class="t-small t-secondary">Ask us anything about bookings, orders, payments or partnering with M&amp;M. Have an account? <a class="text-link" href="/login?next=${esc(encodeURIComponent(location.pathname))}" data-link>Log in</a> to chat with your order history.</p>
-      <div class="field"><label class="label" for="chatName">Name</label><input class="input" id="chatName" name="name" autocomplete="name" required maxlength="80"></div>
+      <p class="t-small t-secondary">Or chat with a person. ${hours ? (hours.open_now ? `We reply ${esc(hours.promise)}.` : `Our team is here ${esc(hours.hours_text)}, so we reply ${esc(hours.promise)}.`) : ''} Have an account? <a class="text-link" href="/login?next=${esc(encodeURIComponent(location.pathname))}" data-link>Log in</a> to chat with your order history.</p>
+      <div class="chat-name-row">
+        <div class="field"><label class="label" for="chatName">First name</label><input class="input" id="chatName" name="firstName" autocomplete="given-name" required maxlength="40"></div>
+        <div class="field"><label class="label" for="chatSurname">Surname</label><input class="input" id="chatSurname" name="surname" autocomplete="family-name" required maxlength="40"></div>
+      </div>
       <div class="field"><label class="label" for="chatEmail">Email</label><input class="input" id="chatEmail" name="email" type="email" autocomplete="email" required maxlength="254"><span class="hint">So we can reply if you leave the page.</span></div>
       <div class="field"><label class="label" for="chatFirst">Message</label><textarea class="textarea" id="chatFirst" name="message" required maxlength="${MAX}" rows="3"></textarea></div>
+      <div class="chat-suggest" data-chat-suggest aria-live="polite"></div>
       <p class="hint">We use these details only to answer you, as set out in the <a class="text-link" href="/privacy" data-link>privacy policy</a>.</p>
       <button class="btn btn-primary btn-block" type="submit">Start chat</button>
       <p class="form-status" role="status" aria-live="polite"></p>
     </form>`;
   const form = $('[data-chat-start]', body);
+  const startAnswer = $('[data-start-answer]', body);
+  const showArticle = (article) => {
+    startAnswer.innerHTML = `<div class="chat-answer"><p class="chat-answer-title">${esc(article.title)}</p><p class="chat-answer-body">${esc(article.answer)}</p>
+      <div class="chat-answer-actions"><button class="btn btn-secondary btn-sm" type="button" data-start-helped>That answers it</button></div></div>`;
+    $('[data-start-helped]', startAnswer).addEventListener('click', () => { feedback(article, 'helped'); startAnswer.innerHTML = '<p class="t-small t-secondary">Glad that helped.</p>'; });
+  };
+  body.querySelectorAll('[data-start-topic]').forEach((el) => el.addEventListener('click', () => {
+    const article = HELP_ARTICLES.find((x) => x.id === el.dataset.startTopic);
+    if (article) showArticle(article);
+  }));
+  // Suggest answers while the visitor types their first message
+  const suggest = $('[data-chat-suggest]', body);
+  let suggestTimer = 0;
+  form.message.addEventListener('input', () => {
+    clearTimeout(suggestTimer);
+    suggestTimer = setTimeout(() => {
+      const hits = searchHelp(form.message.value, 'guest', 2).filter((h) => h.score >= 1.5);
+      suggest.innerHTML = hits.length ? `<p class="t-small t-tertiary">This might answer it:</p>${hits.map((h) =>
+        `<details class="chat-suggest-item"><summary>${esc(h.article.title)}</summary><p class="chat-answer-body">${esc(h.article.answer)}</p></details>`).join('')}` : '';
+    }, 250);
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const name = form.name.value.trim();
+    const first = form.firstName.value.trim().replace(/\s+/g, ' ');
+    const surname = form.surname.value.trim().replace(/\s+/g, ' ');
+    const name = `${first} ${surname}`;
     const email = form.email.value.trim();
     const message = form.message.value.trim();
-    for (const el of [form.name, form.email, form.message]) el.removeAttribute('aria-invalid');
-    const bad = !name ? form.name : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? form.email : !message ? form.message : null;
-    if (bad) { bad.setAttribute('aria-invalid', 'true'); bad.focus(); setStatus(form, 'Fill in your name, a valid email and a message.', 'error'); return; }
+    for (const el of [form.firstName, form.surname, form.email, form.message]) el.removeAttribute('aria-invalid');
+    const bad = !first ? form.firstName : !surname ? form.surname : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? form.email : !message ? form.message : null;
+    if (bad) { bad.setAttribute('aria-invalid', 'true'); bad.focus(); setStatus(form, 'Fill in your first name, surname, a valid email and a message.', 'error'); return; }
     const btn = $('button[type="submit"]', form);
     btn.disabled = true;
     setStatus(form, 'Starting chat');
@@ -320,7 +493,7 @@ function drawStart(body, foot) {
 function resetGuest() {
   if (!confirm('Start a new chat? You will not see this conversation here any more.')) return;
   if (channel && rtClient) rtClient.removeChannel(channel);
-  channel = null; clearGuest(); guest = null; chatId = null; messages = []; mode = 'start';
+  channel = null; clearGuest(); guest = null; chatId = null; messages = []; assists = []; direct = false; rating = null; mode = 'start';
   draw();
 }
 
