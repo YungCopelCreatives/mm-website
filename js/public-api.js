@@ -85,3 +85,17 @@ export async function listLaundromatsPublic() {
   const rows = await getJson(`${cfg.supabaseUrl}/rest/v1/laundromats?select=${LAUNDROMAT_COLUMNS}&order=name.asc`);
   return Array.isArray(rows) ? rows : [];
 }
+
+/**
+ * A laundromat's opening hours (laundromat_hours, readable by anyone). [] when it hasn't set them,
+ * and on any error, so booking falls back to typical hours; create-order checks the real ones.
+ */
+export async function getLaundromatHours(laundromatId) {
+  if (!laundromatId) return [];
+  try {
+    const rows = await getJson(`${cfg.supabaseUrl}/rest/v1/laundromat_hours?select=day_of_week,open_time,close_time,is_closed&laundromat_id=eq.${encodeURIComponent(laundromatId)}`);
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+}

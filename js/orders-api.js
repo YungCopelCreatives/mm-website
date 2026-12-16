@@ -120,7 +120,10 @@ export function estimate(pricing, draft) {
   return { lines: [{ label, amount: subtotal }], subtotal, discount: 0, delivery_fee, service_fee, tax_amount, total_amount, estimated: true };
 }
 
+// draft.pickup_slot holds the window as stored ("2026-12-15 07:00 AM - 09:00 AM", see js/slots.js);
+// older drafts held a TIME_SLOTS id.
 export function pickupTimeString(draft) {
+  if (/^\d{4}-\d{2}-\d{2} /.test(String(draft.pickup_slot || ''))) return draft.pickup_slot;
   const slot = TIME_SLOTS.find((s) => s.id === draft.pickup_slot);
   return draft.pickup_date && slot ? `${draft.pickup_date} ${slot.stored}` : '';
 }
@@ -128,11 +131,11 @@ export function pickupTimeString(draft) {
 /**
  * Builds the create-order body from the booking draft.
  * Contract (create-order, Ozow version):
- *   request_id, laundromat_id, service, basket_size | item_count, address_id, pickup_time,
+ *   request_id, laundromat_id, service, basket_size | item_count, address_id, delivery_address_id?, pickup_time,
  *   payment_method: 'ozow' | 'wallet', promo_code?, notes?, return_url?, dry_run?
  * 'wallet' charges the customer's M&M wallet on the server (insufficient balance is refused there).
  */
-export function buildCreateOrderRequest(draft, { addressId, requestId, returnUrl, dryRun = false } = {}) {
+export function buildCreateOrderRequest(draft, { addressId, deliveryAddressId, requestId, returnUrl, dryRun = false } = {}) {
   const svc = SERVICES[draft.service];
   const body = {
     request_id: requestId,
@@ -144,7 +147,9 @@ export function buildCreateOrderRequest(draft, { addressId, requestId, returnUrl
   if (svc?.kind === 'basket') body.basket_size = draft.basket_size;
   else body.item_count = Math.max(1, Math.min(MAX_ITEMS, Math.trunc(num(draft.item_count, 1))));
   if (addressId) body.address_id = addressId;
-  const notes = [draft.address?.unit ? `Unit/complex: ${draft.address.unit}` : '', draft.detergent ? `Detergent: ${draft.detergent}` : '', draft.notes || '']
+  if (deliveryAddressId) body.delivery_address_id = deliveryAddressId;
+  const notes = [draft.address?.unit ? `Unit/complex: ${draft.address.unit}` : '',
+    draft.delivery_same === false && draft.delivery_address?.unit ? `Delivery unit/complex: ${draft.delivery_address.unit}` : '', draft.detergent ? `Detergent: ${draft.detergent}` : '', draft.notes || '']
     .filter(Boolean).join(' | ').slice(0, 500);
   if (notes) body.notes = notes;
   if (draft.promo_code) body.promo_code = String(draft.promo_code).trim().toUpperCase().slice(0, 32);
