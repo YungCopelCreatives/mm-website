@@ -42,10 +42,10 @@
   <link rel="preload" href="/src/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/src/assets/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/src/assets/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=3.4.0">
+  <link rel="stylesheet" href="/styles.css?v=3.5.2">
 
   <script src="/config.js"></script>
-  <script type="module" src="/js/main.js?v=3.4.0"></script>
+  <script type="module" src="/js/main.js?v=3.5.2"></script>
   <link rel="modulepreload" href="/js/ui.js">
   <link rel="modulepreload" href="/js/nav.js">
   <link rel="modulepreload" href="/js/site.js">
@@ -789,7 +789,7 @@
             </form>
             <form id="loginForm" role="tabpanel" aria-labelledby="tabEmail" novalidate>
               <div class="field"><label class="label" for="liEmail">Email</label><input class="input" id="liEmail" name="email" type="email" autocomplete="email" required></div>
-              <div class="field"><label class="label" for="liPassword">Password</label><input class="input" id="liPassword" name="password" type="password" autocomplete="current-password" required></div>
+              <div class="field"><label class="label" for="liPassword">Password</label><span class="pw-wrap"><input class="input" id="liPassword" name="password" type="password" autocomplete="current-password" required><button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password" aria-pressed="false"><svg class="pw-eye" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg></button></span></div>
               <div class="row-between mt-3"><a class="text-link t-small" href="/forgot-password" data-link>Forgot password?</a></div>
               <button class="btn btn-primary btn-block mt-6" type="submit">Log in</button>
               <p class="form-status mt-3" role="status" aria-live="polite"></p>
@@ -810,7 +810,7 @@
               <div class="field"><label class="label" for="suName">Full name</label><input class="input" id="suName" name="full_name" autocomplete="name" required maxlength="100"></div>
               <div class="field"><label class="label" for="suEmail">Email</label><input class="input" id="suEmail" name="email" type="email" autocomplete="email" required></div>
               <div class="field"><label class="label" for="suPhone">Mobile number</label><input class="input" id="suPhone" name="phone" type="tel" autocomplete="tel" required maxlength="20" placeholder="+27"></div>
-              <div class="field"><label class="label" for="suPassword">Password</label><input class="input" id="suPassword" name="password" type="password" autocomplete="new-password" required minlength="8"><span class="hint">At least 8 characters.</span></div>
+              <div class="field"><label class="label" for="suPassword">Password</label><span class="pw-wrap"><input class="input" id="suPassword" name="password" type="password" autocomplete="new-password" required minlength="8"><button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password" aria-pressed="false"><svg class="pw-eye" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg></button></span><span class="hint">At least 8 characters.</span></div>
               <label class="check mt-4"><input type="checkbox" name="consent" required> <span>I agree to the <a class="text-link" href="/terms" data-link>terms of service</a> and that M&amp;M may process my personal information to provide the service, as set out in the <a class="text-link" href="/privacy" data-link>privacy policy</a>.</span></label>
               <button class="btn btn-primary btn-block mt-6" type="submit">Create account</button>
               <p class="form-status mt-3" role="status" aria-live="polite"></p>
