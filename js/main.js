@@ -19,6 +19,22 @@ let previousRoute = null;
 let previousPath = null;
 let accountLoading = null;
 
+// Show/hide on every password field (buttons marked data-pw-toggle next to the input)
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest?.('[data-pw-toggle]');
+  if (!btn) return;
+  const input = btn.parentElement?.querySelector('input');
+  if (!input) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', String(show));
+  btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+});
+// Hide it again when the form is sent, so it is never left on screen
+document.addEventListener('submit', (e) => {
+  for (const btn of e.target.querySelectorAll?.('[data-pw-toggle][aria-pressed="true"]') ?? []) btn.click();
+}, true);
+
 export function registerPage(route, fn) { hooks.set(route, fn); }
 export function getSession() { return currentSession; }
 

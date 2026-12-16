@@ -240,6 +240,13 @@ body.no-scroll { overflow: hidden; }
 .input::placeholder, .textarea::placeholder { color: var(--gray-500); }
 .input:hover, .select:hover, .textarea:hover { background: var(--gray-100); }
 .input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--brand); background: var(--white); }
+.pw-wrap { position: relative; display: block; }
+.pw-wrap .input { padding-right: 52px; }
+.pw-toggle { position: absolute; top: 0; right: 2px; bottom: 0; width: 48px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; color: var(--gray-500); cursor: pointer; border-radius: var(--r-sm); }
+.pw-toggle:hover { color: var(--text); }
+.pw-toggle:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.pw-toggle .pw-eye-off, .pw-toggle[aria-pressed="true"] .pw-eye { display: none; }
+.pw-toggle[aria-pressed="true"] .pw-eye-off { display: inline; }
 .input[aria-invalid="true"], .select[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: var(--negative); }
 .select {
   appearance: none; -webkit-appearance: none; padding-right: var(--s-10);
