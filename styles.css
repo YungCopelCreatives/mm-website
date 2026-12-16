@@ -577,5 +577,27 @@ main:has(> .page:not([hidden]) > .section-subtle:last-child) + .site-footer { ma
 .chat-send:hover:not(:disabled) { background: var(--brand-hover); }
 .chat-send:disabled { opacity: .5; cursor: default; }
 .chat-start { display: grid; gap: var(--s-4); }
+/* Instant answers: written by M&M, shown in the browser before a message goes to the team */
+.chat-topics { display: grid; gap: var(--s-2); margin-bottom: var(--s-4); }
+.chat-body > .chat-topics { margin-bottom: 0; }
+.chat-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.chat-chips .chip { min-height: 40px; }
+.chat-answer, .chat-safety { width: 100%; max-width: 92%; padding: var(--s-4); border: 1px solid var(--border); border-radius: var(--r-md); border-bottom-left-radius: 4px; background: var(--white); display: grid; gap: var(--s-2); }
+.chat-topics .chat-answer, .chat-body > .chat-answer { max-width: 100%; border-radius: var(--r-md); }
+.chat-safety { max-width: 100%; border-color: var(--negative); border-radius: var(--r-md); }
+.chat-answer-title { margin: 0; font-size: 16px; line-height: 22px; font-weight: var(--w-medium); }
+.chat-answer-body { margin: 0; font-size: 14px; line-height: 20px; color: var(--text-secondary); white-space: pre-wrap; }
+.chat-answer-links { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.chat-answer-foot { border-top: 1px solid var(--border); padding-top: var(--s-3); display: grid; gap: var(--s-2); }
+.chat-answer-foot p, .chat-topics p { margin: 0; }
+.chat-answer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.chat-rate-form { display: grid; gap: var(--s-2); }
+.chat-suggest:empty { display: none; }
+.chat-suggest { display: grid; gap: var(--s-1); }
+.chat-suggest p { margin: 0; }
+.chat-suggest-item { border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-2) var(--s-3); }
+.chat-suggest-item summary { cursor: pointer; font-size: 14px; line-height: 20px; font-weight: var(--w-medium); }
+.chat-suggest-item p { margin-top: var(--s-2); }
 .chat-start .field + .field { margin-top: 0; }
+.chat-name-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
 @media print { .chat-launcher, .chat-panel { display: none !important; } }

@@ -202,6 +202,15 @@ document.addEventListener('pointerover', (e) => {
 // ---- Live support chat: the module loads on first open (or when a chat from an earlier visit exists)
 let chatModule = null;
 const loadChat = () => (chatModule ||= import('./support-chat.js'));
+
+// Shared tracking links (/t/<token>) work without an account, so they load on their own
+const showShared = (a) => { import('./shared-tracking.js').then((m) => m.showSharedTracking(a)).catch((err) => console.error(err)); };
+registerPage('/t/:token', showShared);
+{
+  // Registered after the first render, so a link opened directly needs this first call
+  const m = /^\/t\/([^/]+)\/?$/.exec(location.pathname);
+  if (m) showShared({ params: { token: decodeURIComponent(m[1]) } });
+}
 document.addEventListener('click', (e) => {
   const trigger = e.target.closest?.('#chatLauncher, [data-open-chat]');
   if (!trigger) return;

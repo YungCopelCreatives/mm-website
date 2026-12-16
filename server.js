@@ -48,7 +48,8 @@ const SITE = Object.freeze({
   supportPhone: clean(env.CONTACT_PHONE, 30),          // TODO(owner): e.g. +27 21 000 0000
   supportEmail: clean(env.CONTACT_EMAIL, 254),         // TODO(owner): e.g. support@your-domain.co.za
   privacyEmail: clean(env.PRIVACY_EMAIL || env.CONTACT_EMAIL, 254), // TODO(owner): Information Officer (POPIA)
-  supportHours: clean(env.SUPPORT_HOURS, 120),         // TODO(owner): e.g. Monday to Sunday, 07:00 to 20:00
+  // Live chat hours; keep in step with platform_settings 'support' (admin dashboard, Chats tab)
+  supportHours: clean(env.SUPPORT_HOURS, 120) || '07:00 to 20:00 every day',
   serviceAreas: clean(env.SERVICE_AREAS, 200),         // TODO(owner): e.g. Johannesburg, Pretoria, Cape Town
   appStoreUrl: httpsUrl(env.APP_STORE_URL, /(^|\.)apple\.com$/i),            // TODO(owner): App Store listing
   playStoreUrl: httpsUrl(env.PLAY_STORE_URL, /(^|\.)play\.google\.com$/i),   // TODO(owner): Google Play listing
@@ -252,10 +253,10 @@ const CONFIG_JS = `window.__MM_CONFIG__ = Object.freeze(${JSON.stringify(PUBLIC_
 const SPA_ROUTES = new Set([
   '/', '/services', '/how-it-works', '/about', '/faq', '/contact', '/business', '/drive', '/partners',
   '/book', '/orders', '/account', '/login', '/signup', '/forgot-password',
-  '/privacy', '/terms', '/garment-care', '/accessibility', '/kyc',
+  '/privacy', '/terms', '/garment-care', '/accessibility', '/kyc', '/delete-account',
 ]);
-const DYNAMIC_ROUTES = [/^\/orders\/[0-9a-f-]{36}$/i];
-const NOINDEX = ['/book', '/orders', '/account', '/login', '/signup', '/forgot-password', '/kyc'];
+const DYNAMIC_ROUTES = [/^\/orders\/[0-9a-f-]{36}$/i, /^\/t\/[0-9a-f]{32}$/i];
+const NOINDEX = ['/book', '/orders', '/account', '/login', '/signup', '/forgot-password', '/kyc', '/t'];
 const isNoindex = (p) => NOINDEX.some((x) => p === x || p.startsWith(x + '/'));
 
 /* ========================================================================
@@ -439,7 +440,7 @@ ${[...SPA_ROUTES].filter((r) => !isNoindex(r)).map((r) => `  <url>
 function sendIndex(req, res, status = 200) {
   const p = req.path.replace(/\/+$/, '') || '/';
   const known = SPA_ROUTES.has(p);
-  const route = status !== 200 ? '404' : known ? p : p.startsWith('/orders/') ? '/orders/:id' : '404';
+  const route = status !== 200 ? '404' : known ? p : p.startsWith('/orders/') ? '/orders/:id' : p.startsWith('/t/') ? '/t/:token' : '404';
   res.status(status);
   if (status !== 200 || isNoindex(p)) res.setHeader('X-Robots-Tag', 'noindex');
   // One cached copy per distinct page (dynamic order pages and 404s all share one).
