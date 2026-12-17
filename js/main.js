@@ -75,7 +75,7 @@ function scrollToHash(hash) {
 const DEFAULT_DESCRIPTION = pages.find((p) => p.dataset.route === '/')?.dataset.description || '';
 const headTag = (sel) => document.head.querySelector(sel);
 function syncHead(m) {
-  const title = m.el.dataset.title || 'M&M Laundry';
+  const title = m.el.dataset.title || 'M&M Laundromat';
   const description = m.el.dataset.description || DEFAULT_DESCRIPTION;
   document.title = title;
   const canonical = headTag('link[rel="canonical"]');
