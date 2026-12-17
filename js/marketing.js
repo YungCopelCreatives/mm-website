@@ -121,7 +121,7 @@ function bindForms() {
         const next = $('[data-after-submit]', form);
         if (next) { next.hidden = false; renderAppCtas(next); next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
       } catch (err) {
-        setStatus(form, err.status === 429 ? 'Too many submissions. Please try again later.' : err.message || 'We could not send this. Please try again.', 'error');
+        setStatus(form, err.status === 429 ? 'You’ve sent a lot in a short time. Wait a few minutes and try again.' : err.message || 'We couldn’t send this. Try again.', 'error');
       } finally { restore(); }
     });
   }

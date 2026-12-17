@@ -242,9 +242,9 @@ export async function showTracking({ params, query, session }, context) {
     placeMap();
     const btn = $('[data-action="cancel-order"]', root);
     btn?.addEventListener('click', async () => {
-      if (!confirm('Cancel this order? You will be refunded.')) return;
+      if (!confirm('Cancel this order? What you paid goes back to your M&M wallet.')) return;
       const restore = busy(btn, 'Cancelling');
-      try { await cancelOrder(order.id); toast('Order cancelled'); load(); } catch (err) { restore(); toast('This order can no longer be cancelled here. Please contact us.', 'negative'); console.warn(err); }
+      try { await cancelOrder(order.id); toast('Order cancelled'); load(); } catch (err) { restore(); toast(navigator.onLine === false ? 'You’re offline. Check your connection and try again.' : 'This order can’t be cancelled here. A driver may already have it, so chat to us and we’ll sort it out.', 'negative'); console.warn(err); }
     });
   }
 
@@ -357,7 +357,7 @@ export async function showAccount({ session }, context) {
     const restore = busy(form.querySelector('[type=submit]'), 'Saving');
     const { error } = await sb.from('profiles').update(update).eq('id', user.uid);
     restore();
-    if (error) toast('Could not save your profile', 'negative'); else toast('Profile saved', 'positive');
+    if (error) toast('Your profile didn’t save. Try again.', 'negative'); else toast('Profile saved', 'positive');
   });
   $('#addressForm', root).addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -370,13 +370,13 @@ export async function showAccount({ session }, context) {
       await addAddress(user.uid, { label: String(f.get('label')).trim(), address, latitude: place?.address === address ? place.lat : null, longitude: place?.address === address ? place.lng : null });
       toast('Address added', 'positive');
       showAccount({ session }, context);
-    } catch (err) { restore(); toast('Could not add the address', 'negative'); console.warn(err); }
+    } catch (err) { restore(); toast('That address didn’t save. Try again.', 'negative'); console.warn(err); }
   });
   root.onclick = async (e) => {
     const del = e.target.closest('[data-delete-address]');
     if (del) {
       const restore = busy(del, 'Removing');
-      try { await deleteAddress(del.dataset.deleteAddress); showAccount({ session }, context); } catch (err) { restore(); toast('Could not remove the address', 'negative'); console.warn(err); }
+      try { await deleteAddress(del.dataset.deleteAddress); showAccount({ session }, context); } catch (err) { restore(); toast('That address wasn’t removed. Try again.', 'negative'); console.warn(err); }
       return;
     }
     const b = e.target.closest('[data-action]');

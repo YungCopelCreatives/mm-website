@@ -123,10 +123,10 @@ export function showSharedTracking({ params }) {
     } catch (err) {
       if (stopped) return;
       if (err.kind === 'network') {
-        problem(root, 'You seem to be offline', 'Check your connection. We will try again in a moment.');
+        problem(root, 'You’re offline', 'Check your connection. We’ll try again in a moment.');
         timer = setTimeout(load, POLL_MS);
       } else {
-        problem(root, 'We could not load this order', 'Something went wrong on our side. Try again in a few minutes.');
+        problem(root, 'We couldn’t load this order', 'Something went wrong on our side. Try again in a few minutes.');
       }
     }
   }

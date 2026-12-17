@@ -22,11 +22,21 @@ export class PublicApiError extends Error {
 }
 
 async function getJson(url) {
-  if (!publicConfigured) throw new PublicApiError('Not configured', 0);
+  if (!publicConfigured) throw new PublicApiError('This isn’t available right now. Try again later.', 0);
   let res;
-  try { res = await fetch(url, { headers: headers() }); } catch { throw new PublicApiError('Network error', 0); }
+  try {
+    res = await fetch(url, { headers: headers(), signal: AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined });
+  } catch (err) {
+    throw new PublicApiError(err?.name === 'TimeoutError'
+      ? 'This is taking longer than usual. Check your connection and try again.'
+      : 'We couldn’t reach M&M. Check your connection and try again.', 0);
+  }
   const data = await res.json().catch(() => null);
-  if (!res.ok || data?.success === false) throw new PublicApiError(data?.error || data?.message || `Request failed (${res.status})`, res.status);
+  if (!res.ok || data?.success === false) {
+    throw new PublicApiError(data?.error || (res.status === 429
+      ? 'That’s a lot of requests in a short time. Wait a few minutes and try again.'
+      : 'Something went wrong on our side. Try again in a moment.'), res.status);
+  }
   return data;
 }
 

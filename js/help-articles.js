@@ -121,6 +121,71 @@ var HELP_ARTICLES = [
     keywords: ["rude", "driver rude", "driver late", "unprofessional", "complain", "complaint", "driver did not", "driver never came", "no show"],
     actions: ["orders"]
   },
+  {
+    id: "schedule-pickup",
+    audiences: ["customer", "guest"],
+    title: "Choosing pickup and delivery times",
+    answer: "You can place an order any time, day or night. Pickup and delivery times are 2-hour windows inside your laundromat's opening hours, so you only see times the shop is open. We remind you the evening before and about an hour before your pickup, and again about an hour before delivery.",
+    keywords: ["pickup time", "delivery time", "schedule", "book a time", "time slot", "slot", "window", "tomorrow", "weekend", "sunday", "after hours", "at night", "reminder", "when can you collect"],
+    actions: ["new_order"],
+    topic: true
+  },
+  {
+    id: "change-order",
+    audiences: ["customer"],
+    title: "Change my order after booking",
+    answer: "Prices and items are fixed once you pay, so the laundromat is always paid what you agreed. Need a different time or address, or want to add something? Send us a message from the order before the driver collects it and we will sort it out with the laundromat. If it is easier, cancel before a driver accepts it and book again; the money goes straight back to your wallet.",
+    keywords: ["change order", "edit order", "add items", "add more", "wrong address", "change address", "change pickup", "change time", "reschedule", "forgot to add", "update order"],
+    actions: ["orders"]
+  },
+  {
+    id: "payment-methods",
+    audiences: ["customer", "guest"],
+    title: "How can I pay?",
+    answer: "Pay from your M&M wallet or with Instant EFT through Ozow, straight from your bank app. We do not take cash, and drivers never ask for payment at your door. Refunds go to your wallet so you can use them right away.",
+    keywords: ["how to pay", "payment method", "pay with", "cash", "card", "credit card", "debit card", "eft", "instant eft", "ozow", "snapscan", "payshap", "pay driver", "pay on delivery"],
+    actions: ["wallet"],
+    topic: true
+  },
+  {
+    id: "promo-codes",
+    audiences: ["customer"],
+    title: "Promo codes",
+    answer: "Enter a promo code at checkout before you pay; the discount shows on the total straight away. Each code has its own end date and minimum order, and only one code works per order. A code cannot be added after you have paid.",
+    keywords: ["promo", "promo code", "discount", "coupon", "voucher", "code not working", "special offer"]
+  },
+  {
+    id: "receipts",
+    audiences: ["customer"],
+    title: "Receipts and invoices",
+    answer: "We email your receipt when your laundry is delivered, if your account has an email address. You can also download a PDF receipt from the order screen at any time, with the laundromat's prices, fees and VAT.",
+    keywords: ["receipt", "invoice", "tax invoice", "proof of payment", "pdf", "vat invoice", "statement", "email receipt"],
+    actions: ["orders"]
+  },
+  {
+    id: "share-tracking",
+    audiences: ["customer"],
+    title: "Let someone at home follow the delivery",
+    answer: "On the tracking screen, tap Share tracking and send the link by WhatsApp or SMS. The person sees the order status and the driver's first name, nothing else, and the link stops working when the order is finished. Share the delivery PIN only with someone you trust to receive the laundry.",
+    keywords: ["share tracking", "share link", "someone else", "my wife", "my husband", "family", "housekeeper", "domestic", "tracking link", "send link"],
+    actions: ["track_order"]
+  },
+  {
+    id: "special-items",
+    audiences: ["customer", "guest"],
+    title: "Duvets, sneakers and dry cleaning",
+    answer: "Many laundromats also clean duvets and blankets, sneakers, carpets and dry-clean-only items. What each one offers, and its price, is on the laundromat's page; choose them as extras when you order. If an item needs special care, add a note at checkout.",
+    keywords: ["duvet", "blanket", "comforter", "sneakers", "takkies", "shoes", "carpet", "rug", "curtains", "dry clean", "dry cleaning", "suit", "wedding dress", "leather", "ironing", "iron"],
+    actions: ["new_order"]
+  },
+  {
+    id: "garment-care",
+    audiences: ["customer", "guest"],
+    title: "The garment care warranty",
+    answer: "Every delivered order has our garment care warranty. It covers lost or damaged items, up to R1,500 a garment and R3,500 an order. Tell us within 48 hours of delivery from the order screen, with photos. A person reviews every claim and approved claims are paid to your wallet.",
+    keywords: ["warranty", "guarantee", "garment care", "covered", "claim", "compensation", "liable", "responsible", "pay for damage"],
+    actions: ["report_issue", "orders"]
+  },
   // ------------------------------------------------------------------ drivers
   {
     id: "driver-verification",
@@ -170,6 +235,51 @@ var HELP_ARTICLES = [
     answer: "For your safety, a driver account works on one phone at a time. Send us a message and we will reset it, then go online on the new phone to register it.",
     keywords: ["new phone", "changed phone", "different phone", "device", "phone lost", "phone stolen", "cannot go online"]
   },
+  {
+    id: "driver-requirements",
+    audiences: ["driver", "guest"],
+    title: "What do I need to drive with M&M?",
+    answer: "A South African ID or passport, a driver's licence, your vehicle's licence disc, proof of address, a smartphone with data and location on, and a bank account in your name. You upload the documents and take a selfie holding your ID in the app; automatic checks run first, then a person at M&M reviews everything.",
+    keywords: ["requirements", "what do i need", "documents needed", "own car", "vehicle", "bakkie", "motorbike", "scooter", "licence", "license", "work permit", "foreigner", "age", "how to join"],
+    actions: ["verification"]
+  },
+  {
+    id: "driver-earnings",
+    audiences: ["driver"],
+    title: "How much do I earn per job?",
+    answer: "Each job shows what you earn for it before you accept, and it is added to your balance as soon as the delivery is confirmed with the customer's PIN. Today's total is on your home screen, and every job is listed on the Earnings screen.",
+    keywords: ["how much", "earn", "earnings per", "per trip", "per delivery", "rate", "pay per job", "fee per", "tips", "income"],
+    actions: ["earnings"]
+  },
+  {
+    id: "driver-active-area",
+    audiences: ["driver"],
+    title: "Choosing where I work today",
+    answer: "Set your active area on the home screen. You get jobs in and near that zone, so pick one close to busy laundromats. You can centre it on where you are now, and change it any time.",
+    keywords: ["active area", "zone", "area today", "where i work", "radius", "far jobs", "too far", "change area"]
+  },
+  {
+    id: "driver-pickup-photo",
+    audiences: ["driver"],
+    title: "Why do I take a photo at pickup?",
+    answer: "The photo of the bags protects you and the customer: it shows what you collected and in what condition. Take it when the bags are in your vehicle, then confirm the pickup. At delivery, the customer's PIN confirms the hand-over.",
+    keywords: ["photo", "picture", "camera", "proof", "confirm pickup", "cannot confirm", "photo not uploading", "bags photo"]
+  },
+  {
+    id: "driver-on-hold",
+    audiences: ["driver"],
+    title: "My account is on hold or I was taken offline",
+    answer: "We put an account on hold when a check needs a second look, for example a selfie that did not match or a document that expired. The notification tells you why. Send us a message from Help and a person will tell you what to do to get back online.",
+    keywords: ["on hold", "blocked", "suspended", "taken offline", "deactivated", "cannot go online", "account locked", "selfie check", "expired document"],
+    actions: ["verification"]
+  },
+  {
+    id: "driver-safety",
+    audiences: ["driver"],
+    title: "Staying safe on a job",
+    answer: "The shield button on your home screen holds your safety tools: an SOS that alerts the M&M team with your location, a quick way to share where you are, and your emergency contacts. If you are in danger, call the police on 10111 first.",
+    keywords: ["safety", "unsafe", "sos", "emergency", "danger", "robbed", "hijack", "accident", "police", "panic button"]
+  },
   // ------------------------------------------------------------------ laundromats
   {
     id: "laundromat-prices",
@@ -184,7 +294,7 @@ var HELP_ARTICLES = [
     id: "laundromat-hours",
     audiences: ["laundromat"],
     title: "Opening hours and pausing orders",
-    answer: "Set your opening hours on the Hours screen. Customers can only order from you while you are open, so update them for public holidays or days you are closed.",
+    answer: "Set your opening hours on the Hours screen. Customers can order any time, but they can only choose pickup and delivery times while you are open, so update your hours for public holidays and days you are closed. Busy or short-staffed? Use Pause new orders on your dashboard. Orders you already have carry on as normal, and you can switch it back on whenever you are ready.",
     keywords: ["hours", "opening hours", "closed", "holiday", "pause", "busy", "stop orders", "too many orders", "open"],
     actions: ["hours"],
     topic: true
@@ -193,11 +303,47 @@ var HELP_ARTICLES = [
     id: "laundromat-orders",
     audiences: ["laundromat"],
     title: "How orders reach me",
-    answer: "New orders appear on your dashboard the moment a customer pays, with a notification on your phone. A driver brings the bags to you; mark the order as being cleaned, then ready, and a driver collects it for delivery.",
+    answer: "New orders appear on your dashboard the moment a customer pays, with a notification on your phone and an email. You also hear when a driver is assigned. A driver brings the bags to you; mark the order as being cleaned, then ready, and a driver collects it for delivery.",
     keywords: ["new order", "orders", "how do orders work", "notification", "ready", "mark ready", "driver collect", "processing"],
     topic: true
   },
+  {
+    id: "laundromat-join",
+    audiences: ["laundromat", "guest"],
+    title: "What does it cost to list my laundromat?",
+    answer: "Listing is free. You set your own prices, and M&M keeps a commission on each completed order; your Earnings screen shows what you receive for every order. Drivers collect from and deliver to your customers, so you only do the cleaning.",
+    keywords: ["cost to join", "commission", "fees", "free to list", "how much does it cost", "sign up shop", "list my shop", "partner fee", "percentage"]
+  },
+  {
+    id: "laundromat-promote",
+    audiences: ["laundromat"],
+    title: "Getting more orders",
+    answer: "Keep your photos, prices and hours up to date, and answer orders quickly; customers see your rating and turnaround. On the Promote screen you can book a featured spot for a week or pay per order, and run specials on the days you choose.",
+    keywords: ["more orders", "promote", "advertise", "featured", "boost", "special", "specials", "discount my prices", "visibility", "marketing"]
+  },
+  {
+    id: "laundromat-problem-bag",
+    audiences: ["laundromat"],
+    title: "A bag arrives bigger or different from the order",
+    answer: "Check the bags against the order when the driver drops them off. If something does not match, such as a bigger load, items you do not clean, or damage that was already there, send us a message from the order with photos before you start. We will agree the next step with the customer.",
+    keywords: ["bigger bag", "too much laundry", "wrong size", "overweight", "extra items", "damaged on arrival", "already damaged", "stain before", "not what was ordered", "size check"]
+  },
   // ------------------------------------------------------------------ everyone
+  {
+    id: "support-hours",
+    audiences: ALL,
+    title: "When can I reach a person?",
+    answer: "Our team follows the laundromats on M&M: we are on from when the first shop opens until an hour after the last one closes, every day. The chat shows today's hours and how soon we will reply. Outside those hours your message is saved and you get a notification when we answer. If you feel unsafe, call the police on 10111.",
+    keywords: ["support hours", "opening hours support", "when are you open", "contact", "customer service", "call you", "phone number", "email you", "how to reach", "talk to someone", "after hours", "weekend support"]
+  },
+  {
+    id: "notifications-help",
+    audiences: ALL,
+    title: "I am not getting notifications",
+    answer: "On your phone, open Settings, find M&M and allow notifications. On the web app, updates show as banners while the app is open, and every update is also in your notifications list. Order emails go to the address on your account, so check your spam folder once and mark us as safe.",
+    keywords: ["notifications", "no notifications", "not notified", "push", "alerts", "no updates", "no email", "emails", "spam", "did not get email", "sms"],
+    actions: ["notifications"]
+  },
   {
     id: "account-login",
     audiences: ALL,

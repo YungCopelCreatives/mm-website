@@ -58,7 +58,7 @@ function bindAuth() {
     if (g) {
       const consentForm = g.dataset.requiresConsent && document.getElementById(g.dataset.requiresConsent);
       const consent = consentForm?.querySelector('[name="consent"]');
-      if (consent && !consent.checked) { consent.focus(); setStatus(consentForm, 'Please accept the terms and privacy policy first.', 'error'); return; }
+      if (consent && !consent.checked) { consent.focus(); setStatus(consentForm, 'Tick the box to accept the terms and privacy policy.', 'error'); return; }
       const restore = busy(g, 'Connecting to Google');
       const next = ctx.safeNext();
       try { const u = await googleSignIn(); if (u) afterAuth(next); } catch (err) { toast(err.message, 'negative'); } finally { restore(); }

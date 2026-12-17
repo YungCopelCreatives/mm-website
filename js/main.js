@@ -238,7 +238,12 @@ document.addEventListener('click', (e) => {
 });
 let hasGuestChat = false;
 try { hasGuestChat = Boolean(localStorage.getItem('mm.support.guest')); } catch { /* storage unavailable */ }
-if (hasGuestChat) idle(() => loadChat().then((m) => m.resume()).catch(() => {}));
+// The "Continue the chat" button in support reply emails links to /?chat=open
+const chatParam = new URLSearchParams(location.search).get('chat');
+if (chatParam === 'open') {
+  history.replaceState(history.state, '', location.pathname + location.hash);
+  loadChat().then((m) => m.open()).catch(() => navigate('/contact'));
+} else if (hasGuestChat) idle(() => loadChat().then((m) => m.resume()).catch(() => {}));
 // Warm the chat module when the pointer heads for the button
 document.getElementById('chatLauncher')?.addEventListener('pointerenter', () => { loadChat().catch(() => {}); }, { once: true });
 
