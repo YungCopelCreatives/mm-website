@@ -56,14 +56,14 @@ export function phoneAuthErrorMessage(err) {
     case 'auth/missing-app-credential':
       return "We couldn't confirm this device. Reload the page and try again.";
     case 'auth/network-request-failed':
-      return 'No connection. Check your internet and try again.';
+      return 'You’re offline. Check your connection and try again.';
     case 'auth/operation-not-allowed':
       return 'Phone sign-in is not available right now. Sign in with email instead.';
     case 'auth/user-disabled':
       return 'This account has been disabled. Contact support.';
     default:
       if (/blocked|unusual activity/i.test(msg)) return 'Too many attempts. Wait a few minutes, or sign in with email instead.';
-      if (/network/i.test(msg)) return 'No connection. Check your internet and try again.';
+      if (/network/i.test(msg)) return 'You’re offline. Check your connection and try again.';
       return "We couldn't send or check the code. Try again.";
   }
 }

@@ -123,10 +123,10 @@ function parseSlotText(text) {
 }
 function matchWindow(week, text, what) {
   const p = parseSlotText(text);
-  if (!p) return { ok: false, error: `Please choose a ${what} time.` };
+  if (!p) return { ok: false, error: `Choose a ${what} time.` };
   const slot = windowsForDate(week, p.date).find((s) => s.start === p.start && s.end === p.end);
   if (!slot) {
-    return { ok: false, error: `The laundromat isn't open for that ${what} time. Please choose one of the times shown.` };
+    return { ok: false, error: `The laundromat isn't open at that ${what} time. Choose one of the times shown.` };
   }
   return { ok: true, slot };
 }
@@ -134,7 +134,7 @@ function checkPickup(week, text, now = /* @__PURE__ */ new Date()) {
   const r = matchWindow(week, text, "pickup");
   if (!r.ok) return r;
   if (r.slot.endAt.getTime() - now.getTime() < 60 * MIN) {
-    return { ok: false, error: "That pickup time has passed. Please choose a later time." };
+    return { ok: false, error: "That pickup time has passed. Choose a later one." };
   }
   if (r.slot.startAt.getTime() - now.getTime() > (BOOKING_DAYS + 1) * 24 * 60 * MIN) {
     return { ok: false, error: `Pickups can be booked up to ${BOOKING_DAYS} days ahead.` };
@@ -145,10 +145,10 @@ function checkDelivery(week, text, pickup, express) {
   const r = matchWindow(week, text, "delivery");
   if (!r.ok) return r;
   if (r.slot.startAt.getTime() < deliveryEarliest(pickup, express).getTime() || !express && r.slot.date === pickup.date) {
-    return { ok: false, error: "That delivery time is too soon after pickup. Please choose a later time." };
+    return { ok: false, error: "That delivery time is too soon after pickup. Choose a later one." };
   }
   if (r.slot.date > addDays(pickup.date, BOOKING_DAYS)) {
-    return { ok: false, error: "Please choose a delivery time within a week of pickup." };
+    return { ok: false, error: "Choose a delivery time within a week of pickup." };
   }
   return r;
 }

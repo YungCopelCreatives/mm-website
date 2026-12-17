@@ -63,10 +63,10 @@ async function guestRpc(fn, body) {
   let res;
   try {
     res = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/${fn}`, { method: 'POST', headers: headers(), body: JSON.stringify(body) });
-  } catch { throw new Error('We could not reach M&M. Check your connection and try again.'); }
+  } catch { throw new Error('We couldn’t reach M&M. Check your connection and try again.'); }
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error('Chat is not available right now. Please use the contact form.');
-  if (data?.success === false) { const e = new Error(data.error || 'Something went wrong.'); e.server = true; throw e; }
+  if (!res.ok) throw new Error('Chat isn’t available right now. Use the contact form and we’ll email you back.');
+  if (data?.success === false) { const e = new Error(data.error || 'Something went wrong on our side. Try again in a moment.'); e.server = true; throw e; }
   return data;
 }
 
@@ -98,7 +98,7 @@ function start() {
 async function startMember() {
   const { sb } = backend;
   const { data, error } = await sb.rpc('support_my_chat', { p_source: 'website' });
-  if (error || data?.success === false) throw new Error(data?.error || 'Chat could not start');
+  if (error || data?.success === false) throw new Error(data?.error || 'The chat didn’t start. Try again.');
   chatId = data.chat.id;
   status = data.chat.status;
   rating = data.chat.rating || null;
@@ -429,7 +429,7 @@ function drawStart(body, foot) {
       <div data-start-answer></div>
     </div>
     <form class="chat-start" data-chat-start novalidate>
-      <p class="t-small t-secondary">Or chat with a person. ${hours ? (hours.open_now ? `We reply ${esc(hours.promise)}.` : `Our team is here ${esc(hours.hours_text)}, so we reply ${esc(hours.promise)}.`) : ''} Have an account? <a class="text-link" href="/login?next=${esc(encodeURIComponent(location.pathname))}" data-link>Log in</a> to chat with your order history.</p>
+      <p class="t-small t-secondary">Or chat with a person. ${hours ? (hours.open_now ? `We reply ${esc(hours.promise)}. We’re here ${esc(hours.hours_text)}.` : `The team has finished for today, so we reply ${esc(hours.promise)}. Leave your email and we’ll send the answer there too.`) : ''} Have an account? <a class="text-link" href="/login?next=${esc(encodeURIComponent(location.pathname))}" data-link>Log in</a> to chat with your order history.</p>
       <div class="chat-name-row">
         <div class="field"><label class="label" for="chatName">First name</label><input class="input" id="chatName" name="firstName" autocomplete="given-name" required maxlength="40"></div>
         <div class="field"><label class="label" for="chatSurname">Surname</label><input class="input" id="chatSurname" name="surname" autocomplete="family-name" required maxlength="40"></div>

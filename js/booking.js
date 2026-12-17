@@ -125,7 +125,7 @@ function stepLaundry() {
   };
   return html`
     ${laundromatField()}
-    ${chosen && ready && pricing.unpublished ? html`<div class="notice notice-warning mt-6">${l?.name || 'This laundromat'} has not published its prices yet. Please choose another laundromat.</div>` : ''}
+    ${chosen && ready && pricing.unpublished ? html`<div class="notice notice-warning mt-6">${l?.name || 'This laundromat'} hasn’t added its prices yet. Choose another laundromat for now.</div>` : ''}
     ${chosen && ready && pricing.unavailable ? html`<div class="notice notice-warning mt-6">We could not load this laundromat's prices. Check your connection and try again.</div>` : ''}
     <fieldset class="fieldset mt-8" ${raw(chosen ? '' : 'disabled')}>
       <legend class="t-h3">What needs washing?</legend>
@@ -483,13 +483,13 @@ async function pay(form, button) {
       location.assign(result.payment_url);
       return;
     }
-    if (result.payment_url) throw new Error('The payment link we received was not valid. Please contact us.');
+    if (result.payment_url) throw new Error('We couldn’t open the payment page. You haven’t been charged. Try again, or chat to us.');
     store.remove(KEY);
     ctx.navigate(`/orders/${result.order_id}`);
   } catch (err) {
     restore();
     status.style.color = 'var(--negative)';
-    status.textContent = err.message || 'Something went wrong. Please try again.';
+    status.textContent = err.message || 'Something went wrong on our side. Try again in a moment.';
     // A different order body with the same request_id would be rejected; start fresh after a hard failure.
     if (err.status && err.status >= 400 && err.status < 500 && err.status !== 401) { draft.request_id = null; save(); }
   }

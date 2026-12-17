@@ -76,29 +76,49 @@ export class ApiError extends Error {
   constructor(message, status = 0, body = null) { super(message); this.status = status; this.body = body; }
 }
 
+/** A plain sentence for an HTTP status when the server sent no message of its own (never a raw code). */
+export function statusMessage(status) {
+  if (status === 401) return 'Your session has ended. Sign in again to carry on.';
+  if (status === 403) return 'Your account can’t do that. If you think it should, chat to us.';
+  if (status === 404) return 'We couldn’t find that. It may have been removed.';
+  if (status === 409) return 'That changed while you were looking at it. Refresh the page and try again.';
+  if (status === 429) return 'That’s a lot of requests in a short time. Wait a few minutes and try again.';
+  if (status === 503) return 'This is not available right now. Try again in a few minutes.';
+  return 'Something went wrong on our side. Try again in a moment.';
+}
+
+/** fetch() that gives up after `ms` (weak mobile signal) with a sentence people can act on. */
+export async function fetchWithTimeout(url, options = {}, ms = 30000) {
+  try {
+    return await fetch(url, { ...options, signal: AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined });
+  } catch (err) {
+    if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+      throw new ApiError('This is taking longer than usual. Check your connection and try again.', 0);
+    }
+    throw new ApiError(navigator.onLine === false
+      ? 'You’re offline. Check your connection and try again.'
+      : 'We couldn’t reach M&M. Check your connection and try again.', 0);
+  }
+}
+
 /** Calls a Supabase edge function. `auth: true` requires a signed-in user. */
 export async function callFunction(name, { method = 'POST', body, auth: needAuth = false } = {}) {
-  if (!isConfigured) throw new ApiError('Online booking is not available right now. Please try again later.', 0);
+  if (!isConfigured) throw new ApiError('Online booking isn’t available right now. Try again later, or book in the M&M app.', 0);
   const headers = { apikey: cfg.supabaseAnonKey };
   const token = await idToken();
-  if (needAuth && !token) throw new ApiError('Please sign in to continue.', 401);
+  if (needAuth && !token) throw new ApiError('Sign in to carry on.', 401);
   // New-style publishable keys (sb_publishable_…) must only go in `apikey`; legacy anon JWTs may be a Bearer.
   if (token) headers.Authorization = `Bearer ${token}`;
   else if (String(cfg.supabaseAnonKey).startsWith('eyJ')) headers.Authorization = `Bearer ${cfg.supabaseAnonKey}`;
   const ac = await appCheckToken();
   if (ac) headers['X-Firebase-AppCheck'] = ac;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  let res;
-  try {
-    res = await fetch(`${cfg.supabaseUrl}/functions/v1/${name}`, {
-      method, headers, body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new ApiError('We could not reach M&M. Check your connection and try again.', 0);
-  }
+  const res = await fetchWithTimeout(`${cfg.supabaseUrl}/functions/v1/${name}`, {
+    method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+  }, 45000);
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data?.success === false) {
-    throw new ApiError(data?.error || `Request failed (${res.status})`, res.status, data);
+    throw new ApiError(data?.error || statusMessage(res.status), res.status, data);
   }
   return data;
 }
@@ -163,20 +183,20 @@ getRedirectResult(auth).catch(() => { /* no redirect pending */ });
 function friendlyAuthError(err) {
   const code = err?.code || '';
   const map = {
-    'auth/invalid-credential': 'That email and password do not match.',
-    'auth/wrong-password': 'That email and password do not match.',
-    'auth/user-not-found': 'That email and password do not match.',
+    'auth/invalid-credential': 'That email and password don’t match. Try again or reset your password.',
+    'auth/wrong-password': 'That email and password don’t match. Try again or reset your password.',
+    'auth/user-not-found': 'That email and password don’t match. Try again or reset your password.',
     'auth/invalid-email': 'Enter a valid email address.',
     'auth/email-already-in-use': 'An account with this email already exists. Log in instead.',
     'auth/weak-password': 'Choose a password of at least 8 characters.',
     'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
-    'auth/network-request-failed': 'We could not reach the sign-in service. Check your connection.',
+    'auth/network-request-failed': 'We couldn’t reach sign-in. Check your connection and try again.',
     'auth/popup-closed-by-user': 'The Google window was closed before signing in.',
-    'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'Sign-in is not available right now.',
+    'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'Sign-in isn’t available right now. Try again in a few minutes.',
   };
-  return new Error(map[code] || 'Sign-in failed. Please try again.');
+  return new Error(map[code] || 'We couldn’t sign you in. Try again.');
 }
-function guard() { if (!isConfigured) throw new Error('Sign-in is not available right now. Please try again later.'); }
+function guard() { if (!isConfigured) throw new Error('Sign-in isn’t available right now. Try again in a few minutes.'); }
 
 export async function signIn(email, password) {
   guard();
@@ -213,7 +233,7 @@ export async function resetPassword(email) {
 }
 export async function resendVerification() {
   guard();
-  if (!auth.currentUser) throw new Error('Please sign in first.');
+  if (!auth.currentUser) throw new Error('Sign in first.');
   await sendEmailVerification(auth.currentUser, { url: `${location.origin}/account` });
 }
 /** Re-reads the Firebase user (after they click the verification link) and syncs the profile. */
