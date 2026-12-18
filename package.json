@@ -2,7 +2,7 @@
   "name": "mm-website",
   "version": "3.0.0",
   "private": true,
-  "description": "M&M Laundromat website: book a laundry pickup, pay with Ozow and track the order (shared Firebase/Supabase backend with the app).",
+  "description": "M&M Laundromats website: book a laundry pickup, pay with Ozow and track the order (shared Firebase/Supabase backend with the app).",
   "type": "module",
   "engines": {
     "node": ">=20.11"

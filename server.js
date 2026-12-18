@@ -1,5 +1,5 @@
 /**
- * M&M Laundromat — static / SEO web server.
+ * M&M Laundromats — static / SEO web server.
  *
  * This server holds NO user data. Accounts, orders, addresses and tracking live in the
  * same backend as the mobile app:
@@ -308,7 +308,7 @@ function organizationLd() {
   const org = {
     '@type': ['DryCleaningOrLaundryService', 'Organization'],
     '@id': ORG_ID,
-    name: 'M&M Laundromat',
+    name: 'M&M Laundromats',
     alternateName: 'M&M Laundry Services',
     legalName: 'M&M Laundry Services (Pty) Ltd',
     url: `${SITE_URL}/`,
@@ -355,7 +355,7 @@ function organizationLd() {
   return org;
 }
 const ORG_LD = organizationLd();
-const WEBSITE_LD = { '@type': 'WebSite', '@id': WEBSITE_ID, url: `${SITE_URL}/`, name: 'M&M Laundromat', alternateName: 'M&M Laundry Services', inLanguage: 'en-ZA', publisher: { '@id': ORG_ID } };
+const WEBSITE_LD = { '@type': 'WebSite', '@id': WEBSITE_ID, url: `${SITE_URL}/`, name: 'M&M Laundromats', alternateName: 'M&M Laundry Services', inLanguage: 'en-ZA', publisher: { '@id': ORG_ID } };
 
 function pageLd(route, url, title, description) {
   const page = {

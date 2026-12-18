@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "M&M Laundromat",
-  "short_name": "M&M Laundromat",
+  "name": "M&M Laundromats",
+  "short_name": "M&M Laundromats",
   "description": "Book a laundry pickup from a verified local laundromat, pay with Ozow and track your order.",
   "lang": "en-ZA",
   "start_url": "/?source=pwa",
