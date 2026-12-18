@@ -1,4 +1,4 @@
-# robots.txt for M&M Laundry
+# robots.txt for M&M Laundromat
 User-agent: *
 Allow: /
 Disallow: /book

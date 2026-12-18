@@ -1,4 +1,4 @@
-# M&M Laundry — website
+# M&M Laundromat — website
 
 Marketing site and customer web app (vanilla HTML/CSS/ES modules) served by a small Express
 server. The website uses **the same accounts, database and APIs as the M&M mobile app**:
