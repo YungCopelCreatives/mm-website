@@ -1,14 +1,14 @@
 // M&M Laundromats service worker: offline shell and static asset caching.
 // Never caches personal data: Supabase, Firebase and edge-function calls go to other origins
 // and are not intercepted. Bump SW_VERSION whenever a precached file changes.
-const SW_VERSION = '3.6.2';
+const SW_VERSION = '3.7.0';
 const CACHE_PREFIX = 'mm-laundry-';
 const STATIC_CACHE = `${CACHE_PREFIX}static-${SW_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${SW_VERSION}`;
 
 const STATIC_ASSETS = [
   '/',
-  '/styles.css?v=3.6.1',
+  '/styles.css?v=3.7.0',
   '/js/main.js?v=3.6.1',
   '/js/ui.js',
   '/js/nav.js',
@@ -17,7 +17,7 @@ const STATIC_ASSETS = [
   '/js/public-api.js',
   '/manifest.json',
   '/src/assets/images/icons/logo-mark-64.png',
-  '/src/assets/illustrations/hero.svg',
+  '/src/assets/images/photos/hero-640.jpg',
   '/src/assets/images/icons/icon-192.png',
   '/src/assets/fonts/inter-latin-400-normal.woff2',
   '/src/assets/fonts/inter-latin-500-normal.woff2',

@@ -545,7 +545,6 @@ app.get('/styles.css', (req, res) => {
 });
 app.use('/js', serveText('js', (req) => (versioned(req) ? LONG : 'no-cache')));
 app.use('/vendor', serveText('vendor', () => 'public, max-age=86400, stale-while-revalidate=604800'));
-app.use('/src/assets/illustrations', serveText('src/assets/illustrations', () => 'public, max-age=2592000'));
 const staticOpts = (maxAge, immutable = false) => ({ dotfiles: 'deny', index: false, redirect: false, maxAge, immutable, fallthrough: false });
 app.use('/src/assets/fonts', express.static(path.join(__dirname, 'src', 'assets', 'fonts'), staticOpts('365d', true)));
 app.use('/src/assets', express.static(path.join(__dirname, 'src', 'assets'), staticOpts('30d')));
