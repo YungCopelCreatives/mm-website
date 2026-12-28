@@ -215,12 +215,21 @@ export async function getWalletBalance(uid) {
   return data ? Number(data.wallet_balance || 0) : null;
 }
 
-/** Driver card (name, phone, vehicle), visible to the customer only while the order is active (RLS: is_counterparty). Live position: realtime-adapter.js. */
+/** Driver card (name, phone, vehicle), visible to the customer only while the order is active.
+ *  Reads the profile_cards / driver_cards views (20261226000000_profile_privacy.sql: full profile and
+ *  driver rows are owner/admin only). Falls back to the tables while that migration is not run yet.
+ *  Live position: realtime-adapter.js. */
+async function readCard(view, table, columns, key, id) {
+  const res = await sb.from(view).select(columns).eq(key, id).maybeSingle();
+  if (!res.error) return res.data;
+  const { data } = await sb.from(table).select(columns).eq(key, id).maybeSingle();
+  return data;
+}
 export async function getDriver(driverId) {
   if (!driverId) return null;
-  const [{ data: profile }, { data: drv }] = await Promise.all([
-    sb.from('profiles').select('full_name, phone').eq('id', driverId).maybeSingle(),
-    sb.from('drivers').select('vehicle_model, vehicle_plate, vehicle_type, rating, reviews_count').eq('profile_id', driverId).maybeSingle(),
+  const [profile, drv] = await Promise.all([
+    readCard('profile_cards', 'profiles', 'full_name, phone', 'id', driverId),
+    readCard('driver_cards', 'drivers', 'vehicle_model, vehicle_plate, vehicle_type, rating, reviews_count', 'profile_id', driverId),
   ]);
   if (!profile && !drv) return null;
   return { ...(profile || {}), ...(drv || {}) };
