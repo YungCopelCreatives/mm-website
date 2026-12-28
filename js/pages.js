@@ -1,6 +1,6 @@
 // Account pages (sign-in, booking, orders, tracking, account). Loaded lazily by main.js only when
 // a page needs them or the visitor is signed in, so marketing pages never download the SDKs.
-import { $, $$, toast, busy, validate, setStatus } from './ui.js';
+import { $, $$, toast, busy, validate, setStatus, armSpamTrap, looksLikeBot } from './ui.js';
 import {
   onSession, signIn, signUp, googleSignIn, resetPassword, signOut, isConfigured, startPhoneSignIn, confirmPhoneCode,
 } from './backend.js';
@@ -28,10 +28,13 @@ function bindAuth() {
     setStatus(form, '');
     try { await signIn(String(f.get('email')).trim(), String(f.get('password'))); form.reset(); afterAuth(next); } catch (err) { setStatus(form, err.message, 'error'); } finally { restore(); }
   });
+  armSpamTrap($('#signupForm'));
   $('#signupForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.target;
     if (!validate(form)) return;
+    // Bots: act as if it worked and create nothing.
+    if (looksLikeBot(form)) { form.reset(); toast('Account created. Check your email to verify your address.', 'positive'); return; }
     const f = new FormData(form);
     const restore = busy(form.querySelector('[type=submit]'), 'Creating account');
     const next = ctx.safeNext();

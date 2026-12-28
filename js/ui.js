@@ -88,6 +88,26 @@ export function validate(form) {
   return !first;
 }
 
+// ---- spam traps (no outside service) ----
+// Bots fill hidden fields and submit within moments of the page loading; people do neither.
+const MIN_FILL_MS = 2500;
+const formStart = new WeakMap();
+
+/** Milliseconds since the form was set up on this page. */
+export function formElapsed(form) {
+  if (!formStart.has(form)) formStart.set(form, Date.now());
+  return Date.now() - formStart.get(form);
+}
+
+/** Starts the clock for a form; call when the form is bound or drawn. */
+export function armSpamTrap(form) { formElapsed(form); }
+
+/** True when the hidden field was filled in or the form was sent impossibly fast. */
+export function looksLikeBot(form) {
+  const trap = form.querySelector('.honeypot input');
+  return Boolean(trap && trap.value.trim()) || formElapsed(form) < MIN_FILL_MS;
+}
+
 export function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));
