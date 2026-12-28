@@ -42,7 +42,7 @@
   <link rel="preload" href="/src/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/src/assets/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/src/assets/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=3.6.1">
+  <link rel="stylesheet" href="/styles.css?v=3.7.0">
 
   <script src="/config.js"></script>
   <script type="module" src="/js/main.js?v=3.6.1"></script>
@@ -212,7 +212,7 @@
             </form>
           </div>
           <div class="hero-media">
-            <img src="/src/assets/illustrations/hero.svg" width="800" height="600" alt="Illustration of a washing machine, a basket of folded laundry and a delivery bag" fetchpriority="high">
+            <img src="/src/assets/images/photos/hero-1200.jpg" srcset="/src/assets/images/photos/hero-640.jpg 640w, /src/assets/images/photos/hero-1200.jpg 1200w" sizes="(min-width: 960px) 600px, 100vw" width="1200" height="900" alt="Stacks of freshly folded laundry on a counter in a laundromat" decoding="async" fetchpriority="high">
           </div>
         </div>
       </div>
@@ -225,19 +225,22 @@
           </div>
           <div class="grid-3">
             <a class="card card-link stack-3" href="/services#wash-fold" data-link>
-              <div class="card-media"><img src="/src/assets/illustrations/wash-fold.svg" width="400" height="300" alt="" loading="lazy"></div>
+              <div class="card-media"><img src="/src/assets/images/photos/wash-fold-1200.jpg" srcset="/src/assets/images/photos/wash-fold-640.jpg 640w, /src/assets/images/photos/wash-fold-1200.jpg 1200w" sizes="(min-width: 960px) 360px, (min-width: 640px) 50vw, 100vw" width="1200" height="900" alt="" decoding="async" loading="lazy"></div>
               <h3 class="t-h3">Wash &amp; fold</h3>
               <p class="t-small t-secondary">Sorted, washed, dried and folded.<span data-needs-price hidden> From <span data-price="basket.small"></span> a basket.</span></p>
+              <span class="card-cta">Learn more</span>
             </a>
             <a class="card card-link stack-3" href="/services#dry-clean" data-link>
-              <div class="card-media"><img src="/src/assets/illustrations/dry-clean.svg" width="400" height="300" alt="" loading="lazy"></div>
+              <div class="card-media"><img src="/src/assets/images/photos/dry-clean-1200.jpg" srcset="/src/assets/images/photos/dry-clean-640.jpg 640w, /src/assets/images/photos/dry-clean-1200.jpg 1200w" sizes="(min-width: 960px) 360px, (min-width: 640px) 50vw, 100vw" width="1200" height="900" alt="" decoding="async" loading="lazy"></div>
               <h3 class="t-h3">Dry cleaning</h3>
               <p class="t-small t-secondary">Suits, dresses and delicates.<span data-needs-price hidden> From <span data-price="item.dry_clean"></span> per item.</span></p>
+              <span class="card-cta">Learn more</span>
             </a>
             <a class="card card-link stack-3" href="/services#blankets" data-link>
-              <div class="card-media"><img src="/src/assets/illustrations/specialist.svg" width="400" height="300" alt="" loading="lazy"></div>
+              <div class="card-media"><img src="/src/assets/images/photos/sneakers-1200.jpg" srcset="/src/assets/images/photos/sneakers-640.jpg 640w, /src/assets/images/photos/sneakers-1200.jpg 1200w" sizes="(min-width: 960px) 360px, (min-width: 640px) 50vw, 100vw" width="1200" height="900" alt="" decoding="async" loading="lazy"></div>
               <h3 class="t-h3">Sneakers, blankets and carpets</h3>
               <p class="t-small t-secondary">Specialist cleaning, priced per item.<span data-needs-price hidden> Blankets from <span data-price="item.blankets"></span>.</span></p>
+              <span class="card-cta">Learn more</span>
             </a>
           </div>
         </div>
@@ -325,42 +328,48 @@
         </div>
       </div>
       <div class="section section-subtle">
-        <div class="wrap grid-2">
-          <article class="card stack-3" id="wash-fold">
+        <div class="wrap grid-3">
+          <article class="card card-svc stack-3" id="wash-fold">
+            <div class="card-media"><img src="/src/assets/images/photos/wash-fold-1200.jpg" srcset="/src/assets/images/photos/wash-fold-640.jpg 640w, /src/assets/images/photos/wash-fold-1200.jpg 1200w" sizes="(min-width: 960px) 360px, (min-width: 640px) 50vw, 100vw" width="1200" height="900" alt="" decoding="async" loading="lazy"></div>
             <h3 class="t-h3">Wash &amp; fold</h3>
-            <p class="t-small t-secondary">Everyday clothes, towels and bedding sorted by colour, washed at 30°C unless the label says otherwise, tumble dried and folded.</p>
-            <ul class="list-check"><li>Priced by basket</li><li>Hypoallergenic detergent on request</li><li>Usually back within 24 hours</li></ul>
-            <a class="btn btn-primary btn-sm mt-4" href="/book?service=wash_fold" data-link>Book wash &amp; fold</a>
+            <p class="t-small t-secondary">Everyday clothes, towels and bedding, washed, dried and folded.</p>
+            <details class="more"><summary>What&#39;s included</summary><div class="more-body"><p class="t-small">Sorted by colour, washed at 30°C unless the label says otherwise, tumble dried and folded.</p><ul class="list-check mt-3"><li>Priced by basket</li><li>Hypoallergenic detergent on request</li><li>Usually back within 24 hours</li></ul></div></details>
+            <a class="btn btn-primary btn-sm" href="/book?service=wash_fold" data-link>Book wash &amp; fold</a>
           </article>
-          <article class="card stack-3" id="iron-press">
+          <article class="card card-svc stack-3" id="iron-press">
+            <div class="card-media"><img src="/src/assets/images/photos/wash-iron-1200.jpg" srcset="/src/assets/images/photos/wash-iron-640.jpg 640w, /src/assets/images/photos/wash-iron-1200.jpg 1200w" sizes="(min-width: 960px) 360px, (min-width: 640px) 50vw, 100vw" width="1200" height="900" alt="" decoding="async" loading="lazy"></div>
             <h3 class="t-h3">Wash &amp; iron</h3>
-            <p class="t-small t-secondary">Shirts, trousers and dresses washed and pressed, returned folded or on hangers.</p>
-            <ul class="list-check"><li>Priced by basket</li><li>Steam pressed</li><li>Usually back within 24 to 48 hours</li></ul>
-            <a class="btn btn-primary btn-sm mt-4" href="/book?service=iron_press" data-link>Book wash &amp; iron</a>
+            <p class="t-small t-secondary">Shirts, trousers and dresses washed and pressed.</p>
+            <details class="more"><summary>What&#39;s included</summary><div class="more-body"><p class="t-small">Steam pressed and returned folded or on hangers.</p><ul class="list-check mt-3"><li>Priced by basket</li><li>Steam pressed</li><li>Usually back within 24 to 48 hours</li></ul></div></details>
+            <a class="btn btn-primary btn-sm" href="/book?service=iron_press" data-link>Book wash &amp; iron</a>
           </article>
-          <article class="card stack-3" id="sneakers">
+          <article class="card card-svc stack-3" id="sneakers">
+            <div class="card-media"><img src="/src/assets/images/photos/sneakers-1200.jpg" srcset="/src/assets/images/photos/sneakers-640.jpg 640w, /src/assets/images/photos/sneakers-1200.jpg 1200w" sizes="(min-width: 960px) 360px, (min-width: 640px) 50vw, 100vw" width="1200" height="900" alt="" decoding="async" loading="lazy"></div>
             <h3 class="t-h3">Sneakers</h3>
-            <p class="t-small t-secondary">Hand cleaned uppers and soles, deodorised and air dried.</p>
-            <ul class="list-check"><li data-needs-price hidden><span>From <span data-price="item.sneakers"></span> per pair</span></li><li>Canvas, mesh and leather</li><li>Usually back within 48 hours</li></ul>
-            <a class="btn btn-primary btn-sm mt-4" href="/book?service=sneakers" data-link>Book sneakers</a>
+            <p class="t-small t-secondary">Hand cleaned, deodorised and air dried.<span data-needs-price hidden> From <span data-price="item.sneakers"></span> per pair.</span></p>
+            <details class="more"><summary>What&#39;s included</summary><div class="more-body"><p class="t-small">Uppers and soles are cleaned by hand, then deodorised and left to air dry.</p><ul class="list-check mt-3"><li>Canvas, mesh and leather</li><li>Usually back within 48 hours</li></ul></div></details>
+            <a class="btn btn-primary btn-sm" href="/book?service=sneakers" data-link>Book sneakers</a>
           </article>
-          <article class="card stack-3" id="blankets">
+          <article class="card card-svc stack-3" id="blankets">
+            <div class="card-media"><img src="/src/assets/images/photos/blankets-1200.jpg" srcset="/src/assets/images/photos/blankets-640.jpg 640w, /src/assets/images/photos/blankets-1200.jpg 1200w" sizes="(min-width: 960px) 360px, (min-width: 640px) 50vw, 100vw" width="1200" height="900" alt="" decoding="async" loading="lazy"></div>
             <h3 class="t-h3">Blankets and duvets</h3>
-            <p class="t-small t-secondary">Washed in large-capacity machines and dried right through.</p>
-            <ul class="list-check"><li data-needs-price hidden><span>From <span data-price="item.blankets"></span> per item</span></li><li>Down and synthetic fillings</li><li>Usually back within 48 hours</li></ul>
-            <a class="btn btn-primary btn-sm mt-4" href="/book?service=blankets" data-link>Book blankets</a>
+            <p class="t-small t-secondary">Washed in large machines and dried right through.<span data-needs-price hidden> From <span data-price="item.blankets"></span> per item.</span></p>
+            <details class="more"><summary>What&#39;s included</summary><div class="more-body"><p class="t-small">Large-capacity machines leave room for the filling to move, so it comes back clean and fully dry.</p><ul class="list-check mt-3"><li>Down and synthetic fillings</li><li>Usually back within 48 hours</li></ul></div></details>
+            <a class="btn btn-primary btn-sm" href="/book?service=blankets" data-link>Book blankets</a>
           </article>
-          <article class="card stack-3" id="carpets">
+          <article class="card card-svc stack-3" id="carpets">
+            <div class="card-media"><img src="/src/assets/images/photos/carpets-1200.jpg" srcset="/src/assets/images/photos/carpets-640.jpg 640w, /src/assets/images/photos/carpets-1200.jpg 1200w" sizes="(min-width: 960px) 360px, (min-width: 640px) 50vw, 100vw" width="1200" height="900" alt="" decoding="async" loading="lazy"></div>
             <h3 class="t-h3">Carpets and rugs</h3>
-            <p class="t-small t-secondary">Loose rugs and hallway runners shampooed and dried.</p>
-            <ul class="list-check"><li data-needs-price hidden><span>From <span data-price="item.carpets"></span> per item</span></li><li>Loose rugs only, not fitted carpets</li><li>Usually back within 72 hours</li></ul>
-            <a class="btn btn-primary btn-sm mt-4" href="/book?service=carpets" data-link>Book carpets</a>
+            <p class="t-small t-secondary">Loose rugs and runners shampooed and dried.<span data-needs-price hidden> From <span data-price="item.carpets"></span> per item.</span></p>
+            <details class="more"><summary>What&#39;s included</summary><div class="more-body"><p class="t-small">Loose rugs and hallway runners are shampooed and dried before they come back.</p><ul class="list-check mt-3"><li>Loose rugs only, not fitted carpets</li><li>Usually back within 72 hours</li></ul></div></details>
+            <a class="btn btn-primary btn-sm" href="/book?service=carpets" data-link>Book carpets</a>
           </article>
-          <article class="card stack-3" id="dry-clean">
+          <article class="card card-svc stack-3" id="dry-clean">
+            <div class="card-media"><img src="/src/assets/images/photos/dry-clean-1200.jpg" srcset="/src/assets/images/photos/dry-clean-640.jpg 640w, /src/assets/images/photos/dry-clean-1200.jpg 1200w" sizes="(min-width: 960px) 360px, (min-width: 640px) 50vw, 100vw" width="1200" height="900" alt="" decoding="async" loading="lazy"></div>
             <h3 class="t-h3">Dry cleaning</h3>
-            <p class="t-small t-secondary">Suits, coats, silk and wool cleaned with solvent-based care and pressed.</p>
-            <ul class="list-check"><li data-needs-price hidden><span>From <span data-price="item.dry_clean"></span> per garment</span></li><li>Returned on hangers</li><li>Usually back within 48 hours</li></ul>
-            <a class="btn btn-primary btn-sm mt-4" href="/book?service=dry_clean" data-link>Book dry cleaning</a>
+            <p class="t-small t-secondary">Suits, coats, silk and wool, cleaned and pressed.<span data-needs-price hidden> From <span data-price="item.dry_clean"></span> per garment.</span></p>
+            <details class="more"><summary>What&#39;s included</summary><div class="more-body"><p class="t-small">Cleaned with solvent-based care for fabrics that should not go in water, then pressed.</p><ul class="list-check mt-3"><li>Returned on hangers</li><li>Usually back within 48 hours</li></ul></div></details>
+            <a class="btn btn-primary btn-sm" href="/book?service=dry_clean" data-link>Book dry cleaning</a>
           </article>
         </div>
       </div>
@@ -377,41 +386,48 @@
 
     <!-- ==================== HOW IT WORKS ==================== -->
     <section class="page" data-route="/how-it-works" data-title="How it works | M&amp;M Laundromats" data-description="Book a laundry pickup, pay by Ozow instant EFT and follow your order from collection to a local laundromat and back to your door, confirmed with a handover PIN." hidden>
-      <div class="page-head">
-        <div class="wrap">
-          <ol class="breadcrumb"><li><a href="/" data-link>Home</a></li><li aria-current="page">How it works</li></ol>
-          <h1 class="t-h1">How M&amp;M works</h1>
-          <p class="t-body-lg t-secondary">From your door to a local laundromat and back, with the status of your order on your phone the whole way.</p>
+      <div class="page-head page-head-photo">
+        <div class="wrap page-head-grid">
+          <div>
+            <ol class="breadcrumb"><li><a href="/" data-link>Home</a></li><li aria-current="page">How it works</li></ol>
+            <h1 class="t-h1">How M&amp;M works</h1>
+            <p class="t-body-lg t-secondary">From your door to a local laundromat and back, with the status of your order on your phone the whole way.</p>
+          </div>
+          <div class="photo"><img src="/src/assets/images/photos/how-it-works-1200.jpg" srcset="/src/assets/images/photos/how-it-works-640.jpg 640w, /src/assets/images/photos/how-it-works-1200.jpg 1200w" sizes="(min-width: 960px) 560px, 100vw" width="1200" height="900" alt="Rows of washing machines in a clean laundromat" decoding="async" fetchpriority="high"></div>
         </div>
       </div>
       <div class="section">
         <div class="wrap wrap-narrow">
           <ol class="steps">
-            <li><span class="step-num">1</span><div class="stack-2"><h2 class="t-h3">Book a pickup</h2><p class="t-secondary">Choose your service and basket size or number of items, your address, a partner laundromat and a pickup window. Add notes for the driver, like a gate code or detergent preference.</p></div></li>
-            <li><span class="step-num">2</span><div class="stack-2"><h2 class="t-h3">Pay with Ozow</h2><p class="t-secondary">You see the full price, including delivery and VAT, before you pay. You are sent to Ozow to pay by instant EFT from your bank. Unpaid bookings are cancelled after an hour and nothing is charged.</p></div></li>
-            <li><span class="step-num">3</span><div class="stack-2"><h2 class="t-h3">Pickup</h2><p class="t-secondary">A driver collects your bag in the window you chose. You can see when your order has been picked up on your order page.</p></div></li>
-            <li><span class="step-num">4</span><div class="stack-2"><h2 class="t-h3">Washing</h2><p class="t-secondary">The laundromat checks your basket or items, washes your order on its own, and quality checks it before it is packed.</p></div></li>
-            <li><span class="step-num">5</span><div class="stack-2"><h2 class="t-h3">Delivery with a PIN</h2><p class="t-secondary">When the driver brings your laundry back, give them the 4-digit PIN shown on your order page. That confirms the order reached the right person.</p></div></li>
+            <li><span class="step-num">1</span><div class="stack-2"><h2 class="t-h3">Book a pickup</h2><p class="t-secondary">Pick a service, your address, a laundromat and a pickup window.</p><details class="more"><summary>More detail</summary><div class="more-body"><p>Choose a basket size or the number of items. Add notes for the driver, like a gate code or a detergent preference.</p></div></details></div></li>
+            <li><span class="step-num">2</span><div class="stack-2"><h2 class="t-h3">Pay up front</h2><p class="t-secondary">See the full price, then pay before anyone comes out.</p><details class="more"><summary>More detail</summary><div class="more-body"><p>The price includes delivery and VAT. Pay from your M&amp;M wallet or with Ozow instant EFT from your bank. Unpaid bookings are cancelled after an hour and nothing is charged.</p></div></details></div></li>
+            <li><span class="step-num">3</span><div class="stack-2"><h2 class="t-h3">Pickup</h2><p class="t-secondary">A driver collects your bag in the window you chose.</p><details class="more"><summary>More detail</summary><div class="more-body"><p>Your order page shows when the bag has been picked up, and you can follow the driver live in the app.</p></div></details></div></li>
+            <li><span class="step-num">4</span><div class="stack-2"><h2 class="t-h3">Washing</h2><p class="t-secondary">Your order is washed on its own and checked before it is packed.</p><details class="more"><summary>More detail</summary><div class="more-body"><p>The laundromat checks your basket or items when they arrive, washes your order separately from everyone else&#39;s and quality checks it before packing.</p></div></details></div></li>
+            <li><span class="step-num">5</span><div class="stack-2"><h2 class="t-h3">Delivery with a PIN</h2><p class="t-secondary">Give the driver your 4-digit PIN when your laundry comes back.</p><details class="more"><summary>More detail</summary><div class="more-body"><p>The PIN is on your order page. It confirms the order reached the right person, so never share it before the driver arrives.</p></div></details></div></li>
           </ol>
-          <a class="btn btn-primary btn-lg mt-8" href="/book" data-link>Book a pickup</a>
+          <div class="row mt-8"><a class="btn btn-primary btn-lg" href="/book" data-link>Book a pickup</a><a class="btn btn-secondary btn-lg" href="/faq" data-link>Questions and answers</a></div>
         </div>
       </div>
     </section>
 
     <!-- ==================== ABOUT ==================== -->
     <section class="page" data-route="/about" data-title="About | M&amp;M Laundromats" data-description="M&amp;M connects South Africans with verified local laundromats and vetted drivers for laundry pickup and delivery, with clear prices and every order washed separately." hidden>
-      <div class="page-head">
-        <div class="wrap">
-          <ol class="breadcrumb"><li><a href="/" data-link>Home</a></li><li aria-current="page">About</li></ol>
-          <h1 class="t-h1">About M&amp;M</h1>
-          <p class="t-body-lg t-secondary">We connect people who need laundry done with verified local laundromats and drivers across South Africa.</p>
+      <div class="page-head page-head-photo">
+        <div class="wrap page-head-grid">
+          <div>
+            <ol class="breadcrumb"><li><a href="/" data-link>Home</a></li><li aria-current="page">About</li></ol>
+            <h1 class="t-h1">About M&amp;M</h1>
+            <p class="t-body-lg t-secondary">We connect people who need laundry done with verified local laundromats and drivers across South Africa.</p>
+          </div>
+          <div class="photo"><img src="/src/assets/images/photos/about-1200.jpg" srcset="/src/assets/images/photos/about-640.jpg 640w, /src/assets/images/photos/about-1200.jpg 1200w" sizes="(min-width: 960px) 560px, 100vw" width="1200" height="900" alt="A hand holding a neat stack of folded shirts and jerseys" decoding="async" fetchpriority="high"></div>
         </div>
       </div>
       <div class="section">
         <div class="wrap split">
           <div class="prose">
-            <p>Laundry services have often meant unclear prices, lost items and missed pickups. M&amp;M was started to fix that: clear basket and item prices, every order washed on its own, and a status you can check at any time.</p>
-            <p>Partner laundromats are independent local businesses. We check them before they join and route paid orders to them. Drivers are vetted and paid for every delivery.</p>
+            <p>M&amp;M was started to fix unclear prices, lost items and missed pickups.</p>
+            <details class="more"><summary>Read our story</summary><div class="more-body"><p>Laundry services have often meant unclear prices, lost items and missed pickups. So we built M&amp;M around clear basket and item prices, every order washed on its own, and a status you can check at any time.</p><p>Partner laundromats are independent local businesses. We check them before they join and route paid orders to them. Drivers are vetted and paid for every delivery.</p></div></details>
+            <div class="row mt-4"><a class="btn btn-primary" href="/book" data-link>Book a pickup</a><a class="btn btn-secondary" href="/how-it-works" data-link>How it works</a></div>
           </div>
           <div class="grid">
             <div class="card stack-2"><h2 class="t-h4">Clear prices</h2><p class="t-small t-secondary">Basket and item prices are shown before you book. No scales, no surprises at the door.</p></div>
@@ -524,11 +540,14 @@
 
     <!-- ==================== BUSINESS ==================== -->
     <section class="page" data-route="/business" data-title="Business accounts | M&amp;M Laundromats" data-description="Laundry service for South African businesses: scheduled linen and towel collections for hotels, guesthouses, short-term rentals, salons and gyms, with one monthly VAT invoice." hidden>
-      <div class="page-head">
-        <div class="wrap">
-          <ol class="breadcrumb"><li><a href="/" data-link>Home</a></li><li><a href="/partners" data-link>Partners</a></li><li aria-current="page">Business</li></ol>
-          <h1 class="t-h1">Laundry for businesses</h1>
-          <p class="t-body-lg t-secondary">Scheduled collections, volume pricing and one monthly VAT invoice.</p>
+      <div class="page-head page-head-photo">
+        <div class="wrap page-head-grid">
+          <div>
+            <ol class="breadcrumb"><li><a href="/" data-link>Home</a></li><li><a href="/partners" data-link>Partners</a></li><li aria-current="page">Business</li></ol>
+            <h1 class="t-h1">Laundry for businesses</h1>
+            <p class="t-body-lg t-secondary">Scheduled collections, volume pricing and one monthly VAT invoice.</p>
+          </div>
+          <div class="photo"><img src="/src/assets/images/photos/business-1200.jpg" srcset="/src/assets/images/photos/business-640.jpg 640w, /src/assets/images/photos/business-1200.jpg 1200w" sizes="(min-width: 960px) 560px, 100vw" width="1200" height="900" alt="Rolled white towels stacked on a wooden shelf" decoding="async" fetchpriority="high"></div>
         </div>
       </div>
       <div class="section">
@@ -584,11 +603,14 @@
 
     <!-- ==================== DRIVE ==================== -->
     <section class="page" data-route="/drive" data-title="Drive with M&amp;M | M&amp;M Laundromats" data-description="Drive with M&amp;M: collect and deliver laundry near you, choose the hours you work and get paid weekly. Apply online, then verify your identity in the app." hidden>
-      <div class="page-head">
-        <div class="wrap">
-          <ol class="breadcrumb"><li><a href="/" data-link>Home</a></li><li><a href="/partners" data-link>Partners</a></li><li aria-current="page">Drive</li></ol>
-          <h1 class="t-h1">Drive with M&amp;M</h1>
-          <p class="t-body-lg t-secondary">Collect and deliver laundry near you. Choose the hours you work and get paid weekly.</p>
+      <div class="page-head page-head-photo">
+        <div class="wrap page-head-grid">
+          <div>
+            <ol class="breadcrumb"><li><a href="/" data-link>Home</a></li><li><a href="/partners" data-link>Partners</a></li><li aria-current="page">Drive</li></ol>
+            <h1 class="t-h1">Drive with M&amp;M</h1>
+            <p class="t-body-lg t-secondary">Collect and deliver laundry near you. Choose the hours you work and get paid weekly.</p>
+          </div>
+          <div class="photo"><img src="/src/assets/images/photos/drive-1200.jpg" srcset="/src/assets/images/photos/drive-640.jpg 640w, /src/assets/images/photos/drive-1200.jpg 1200w" sizes="(min-width: 960px) 560px, 100vw" width="1200" height="900" alt="A parcel being handed over at the door" decoding="async" fetchpriority="high"></div>
         </div>
       </div>
       <div class="section">
@@ -602,8 +624,8 @@
               <h2 class="t-h3">What happens next</h2>
               <ol class="steps">
                 <li><span class="step-num">1</span><p class="t-secondary">Send us your details with this form.</p></li>
-                <li><span class="step-num">2</span><p class="t-secondary">In the M&amp;M app, upload your ID, driver's licence, licence disc and proof of address, and a selfie holding your ID.</p></li>
-                <li><span class="step-num">3</span><p class="t-secondary">We review your documents. Once approved, go online in the app and start taking orders.</p></li>
+                <li><span class="step-num">2</span><div class="stack-1"><p class="t-secondary">Verify your identity in the M&amp;M app.</p><details class="more"><summary>What to upload</summary><div class="more-body"><p class="t-small">Your ID, driver's licence, licence disc and proof of address, and a selfie holding your ID.</p></div></details></div></li>
+                <li><span class="step-num">3</span><p class="t-secondary">Once we approve you, go online and start taking orders.</p></li>
               </ol>
               <p class="t-small t-secondary"><a class="text-link" href="/kyc" data-link>How identity verification works</a></p>
             </div>
@@ -646,11 +668,14 @@
 
     <!-- ==================== LAUNDROMAT PARTNERS ==================== -->
     <section class="page" data-route="/partners" data-title="Laundromat partners | M&amp;M Laundromats" data-description="List your laundromat on M&amp;M and receive prepaid pickup orders from customers nearby. You set your own prices; we handle bookings, payment and drivers." hidden>
-      <div class="page-head">
-        <div class="wrap">
-          <ol class="breadcrumb"><li><a href="/" data-link>Home</a></li><li aria-current="page">Partners</li></ol>
-          <h1 class="t-h1">Laundromat partners</h1>
-          <p class="t-body-lg t-secondary">Independent local laundromats that wash M&amp;M orders. You choose one when you book.</p>
+      <div class="page-head page-head-photo">
+        <div class="wrap page-head-grid">
+          <div>
+            <ol class="breadcrumb"><li><a href="/" data-link>Home</a></li><li aria-current="page">Partners</li></ol>
+            <h1 class="t-h1">Laundromat partners</h1>
+            <p class="t-body-lg t-secondary">Independent local laundromats that wash M&amp;M orders. You choose one when you book.</p>
+          </div>
+          <div class="photo"><img src="/src/assets/images/photos/partners-1200.jpg" srcset="/src/assets/images/photos/partners-640.jpg 640w, /src/assets/images/photos/partners-1200.jpg 1200w" sizes="(min-width: 960px) 560px, 100vw" width="1200" height="900" alt="A row of front-loading washing machines in a laundromat" decoding="async" fetchpriority="high"></div>
         </div>
       </div>
       <div class="section">
@@ -672,7 +697,7 @@
             <h2 class="t-h2">List your laundromat</h2>
             <p class="t-secondary">Receive prepaid pickup orders from customers near you, especially in your quieter hours. We handle bookings, payment and drivers.</p>
             <ul class="list-check"><li>Orders are paid before they reach you</li><li>You set your own prices in the M&amp;M app</li><li>Manage orders in the M&amp;M app</li></ul>
-            <p class="t-small t-secondary">After you apply, verify your business and identity in the app: upload your documents and a selfie holding your ID. <a class="text-link" href="/kyc" data-link>How verification works</a></p>
+            <details class="more"><summary>What happens after you apply</summary><div class="more-body"><p class="t-small">Verify your business and identity in the M&amp;M app: upload your documents and a selfie holding your ID. We review them and let you know in the app.</p><p class="t-small mt-2"><a class="text-link" href="/kyc" data-link>How verification works</a></p></div></details>
           </div>
           <form class="card" data-form="laundromat_application" novalidate>
             <h2 class="t-h3 mb-4">Apply to partner</h2>
@@ -723,7 +748,7 @@
         <div class="wrap split split-wide-left">
           <ol class="steps">
             <li><span class="step-num">1</span><div class="stack-2"><h2 class="t-h3">Sign in to the app</h2><p class="t-secondary">Use the email address or mobile number you applied with. Your website account and app account are the same.</p></div></li>
-            <li><span class="step-num">2</span><div class="stack-2"><h2 class="t-h3">Upload your documents</h2><p class="t-secondary">Drivers: ID or passport, driver's licence, vehicle licence disc and proof of address. Laundromats: the owner's ID, company registration, proof of business address and a bank confirmation letter. You can save and come back later.</p></div></li>
+            <li><span class="step-num">2</span><div class="stack-2"><h2 class="t-h3">Upload your documents</h2><p class="t-secondary">You can save and come back later.</p><details class="more"><summary>Which documents</summary><div class="more-body"><p><strong>Drivers:</strong> ID or passport, driver's licence, vehicle licence disc and proof of address.</p><p class="mt-2"><strong>Laundromats:</strong> the owner's ID, company registration, proof of business address and a bank confirmation letter.</p></div></details></div></li>
             <li><span class="step-num">3</span><div class="stack-2"><h2 class="t-h3">Add a selfie holding your ID</h2><p class="t-secondary">One clear photo of your face next to the ID you uploaded, in good light. Our verification team compares it with your ID photo.</p></div></li>
             <li><span class="step-num">4</span><div class="stack-2"><h2 class="t-h3">We review and let you know</h2><p class="t-secondary">This usually takes 1 to 2 working days. You see your status in the app, and once you are approved you can take orders.</p></div></li>
           </ol>
