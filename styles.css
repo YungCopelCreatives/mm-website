@@ -634,3 +634,26 @@ main:has(> .page:not([hidden]) > .section-subtle:last-child) + .site-footer { ma
 .chat-start .field + .field { margin-top: 0; }
 .chat-name-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
 @media print { .chat-launcher, .chat-panel { display: none !important; } }
+
+/* ---- order actions: star rating, chip radios, printable receipt ---- */
+.stars { display: inline-flex; gap: 2px; }
+.star { width: 44px; height: 44px; border: 0; background: none; font-size: 28px; line-height: 1; color: var(--gray-300); cursor: pointer; border-radius: var(--r-pill); }
+.star.is-on { color: var(--black); }
+.star:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+label.chip { cursor: pointer; }
+label.chip input { position: absolute; opacity: 0; pointer-events: none; }
+label.chip:has(input:checked) { background: var(--brand); color: var(--white); }
+label.chip:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+.receipt-print { display: none; }
+@media print {
+  body.is-printing-receipt > *:not(.receipt-print) { display: none !important; }
+  body.is-printing-receipt .receipt-print { display: block; color: #000; font-size: 12pt; padding: 0; }
+  .receipt-print h1 { font-size: 20pt; font-weight: 500; margin: 16pt 0 8pt; }
+  .receipt-print .receipt-head { display: flex; flex-direction: column; gap: 2pt; font-size: 10pt; }
+  .receipt-print .receipt-head strong { font-size: 14pt; font-weight: 500; }
+  .receipt-print table { width: 100%; border-collapse: collapse; margin: 8pt 0 12pt; }
+  .receipt-print td { padding: 4pt 0; border-bottom: 1px solid #ddd; vertical-align: top; }
+  .receipt-print td.num { text-align: right; white-space: nowrap; }
+  .receipt-print tr.total td { font-weight: 500; border-top: 1.5pt solid #000; border-bottom: 0; }
+  .receipt-print .receipt-foot { margin-top: 16pt; font-size: 9pt; color: #555; }
+}

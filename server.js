@@ -396,6 +396,11 @@ const PRECONNECT = SUPABASE_ORIGIN ? `<link rel="preconnect" href="${SUPABASE_OR
 
 const setMeta = (html, re, value) => html.replace(re, (m, pre) => `${pre}${value}"`);
 
+// Visitor stats: Vercel Web Analytics (no cookies, no personal data, served from this domain so
+// the CSP stays 'self'). Only on Vercel production, where /_vercel/insights exists.
+const ANALYTICS = env.VERCEL_ENV === 'production' && env.WEB_ANALYTICS !== 'off'
+  ? '<script defer src="/_vercel/insights/script.js"></script>' : '';
+
 function renderPage(route, p, status) {
   const meta = PAGES[route] || PAGES['/'];
   const indexable = status === 200 && !isNoindex(p) && SPA_ROUTES.has(p);
@@ -407,6 +412,7 @@ function renderPage(route, p, status) {
     .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
     .replace('<!--seo:verification-->', VERIFICATION_META)
     .replace('<!--seo:preconnect-->', PRECONNECT)
+    .replace('<!--analytics-->', ANALYTICS)
     .replace('__LD_JSON__', pageLd(route, url, unHtml(title), unHtml(description)));
   html = setMeta(html, /(<meta name="description" content=")[^"]*"/, description);
   html = setMeta(html, /(<meta property="og:description" content=")[^"]*"/, description);
@@ -422,16 +428,20 @@ function renderPage(route, p, status) {
   return html;
 }
 
-// Sitemap: every indexable page. lastmod is when index.html (the page content) last changed.
-const LASTMOD = (env.SITEMAP_LASTMOD && /^\d{4}-\d{2}-\d{2}$/.test(env.SITEMAP_LASTMOD))
-  ? env.SITEMAP_LASTMOD : fs.statSync(path.join(__dirname, 'index.html')).mtime.toISOString().slice(0, 10);
+// Sitemap: every indexable page. lastmod is SITEMAP_LASTMOD (YYYY-MM-DD) when set, otherwise when
+// index.html last changed. Vercel resets file dates (to 2018), so a date before 2025 is left out
+// rather than telling Google the pages are years old.
+const LASTMOD = (() => {
+  if (env.SITEMAP_LASTMOD && /^\d{4}-\d{2}-\d{2}$/.test(env.SITEMAP_LASTMOD)) return env.SITEMAP_LASTMOD;
+  const d = fs.statSync(path.join(__dirname, 'index.html')).mtime.toISOString().slice(0, 10);
+  return d >= '2025-01-01' ? d : '';
+})();
 const PRIORITY = { '/': '1.0', '/services': '0.9', '/how-it-works': '0.8', '/faq': '0.7', '/partners': '0.7', '/drive': '0.7', '/business': '0.7', '/about': '0.6', '/contact': '0.6' };
 const SITEMAP_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${[...SPA_ROUTES].filter((r) => !isNoindex(r)).map((r) => `  <url>
     <loc>${SITE_URL}${r}</loc>
-    <lastmod>${LASTMOD}</lastmod>
-    <priority>${PRIORITY[r] || '0.3'}</priority>${r === '/' ? `
+${LASTMOD ? `    <lastmod>${LASTMOD}</lastmod>\n` : ''}    <priority>${PRIORITY[r] || '0.3'}</priority>${r === '/' ? `
     <image:image><image:loc>${OG_IMAGE}</image:loc></image:image>` : ''}
   </url>`).join('\n')}
 </urlset>
@@ -567,6 +577,11 @@ function ozowReturn(req, res) {
 app.post('/orders/:id', ozowReturn);
 app.post('/order/:id', ozowReturn);
 app.get('/order/:id', ozowReturn); // the backend's default PUBLIC_APP_URL path is /order/<id>
+// Wallet top-ups return to /account the same way.
+app.post('/account', (req, res) => {
+  const flag = String(req.query.payment || '');
+  res.redirect(303, `/account${['success', 'cancelled', 'error'].includes(flag) ? `?payment=${flag}` : ''}`);
+});
 
 /* ========================================================================
    SPA FALLBACK

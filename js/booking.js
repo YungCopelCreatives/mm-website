@@ -303,7 +303,7 @@ function paymentChoice() {
         </div>
       </fieldset>` : ''}
     <p class="t-small t-secondary" id="payNote">${draft.payment_method === 'wallet'
-      ? 'The total is taken from your M&M wallet when you confirm. Top up your wallet in the M&M app.'
+      ? 'The total is taken from your M&M wallet when you confirm. Top up under Account.'
       : 'You will be sent to Ozow to pay by instant EFT. If payment is not completed within an hour, the booking is cancelled and nothing is charged.'}</p>`;
 }
 

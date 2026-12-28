@@ -9,6 +9,7 @@ import { attachAutocomplete, showMap, mapsEnabled } from './maps.js';
 import { watchOrder, getDriverPosition } from './realtime-adapter.js';
 import { renderAppCtas, site } from './site.js';
 import { normaliseProfilePhone, formatSAPhone } from './phone.js';
+import { orderActions, walletCard } from './order-actions.js';
 
 const privacyHref = () => (site.privacyEmail ? `mailto:${site.privacyEmail}` : '/contact');
 
@@ -182,6 +183,9 @@ export async function showTracking({ params, query, session }, context) {
     return position ? `Location updated ${timeAgo(position.updated_at)}` : 'Location appears when the driver is on the way.';
   }
 
+  // Kept outside the re-rendered view so a half-typed rating or problem report survives live updates.
+  const actions = orderActions(session.user.uid);
+
   function placeMap() {
     const slot = $('[data-map-slot]', root);
     if (!slot) return;
@@ -233,6 +237,7 @@ export async function showTracking({ params, query, session }, context) {
           </dl>
           ${order.tax_amount ? html`<p class="t-caption t-secondary">Includes VAT of ${money(order.tax_amount)}.</p>` : ''}
         </div>
+        <div data-actions-slot></div>
         <div class="row">
           ${order.status === 'Pending' ? html`<button type="button" class="btn btn-danger" data-action="cancel-order">Cancel order</button>` : ''}
           <a class="btn btn-secondary" href="/contact" data-link>Get help with this order</a>
@@ -240,6 +245,8 @@ export async function showTracking({ params, query, session }, context) {
       </div>`);
     renderAppCtas(root);
     placeMap();
+    actions.update(order);
+    $('[data-actions-slot]', root)?.appendChild(actions.el);
     const btn = $('[data-action="cancel-order"]', root);
     btn?.addEventListener('click', async () => {
       if (!confirm('Cancel this order? What you paid goes back to your M&M wallet.')) return;
@@ -299,7 +306,7 @@ export async function showTracking({ params, query, session }, context) {
 }
 
 // ---------- account ----------
-export async function showAccount({ session }, context) {
+export async function showAccount({ session, query }, context) {
   const root = document.getElementById('accountApp');
   if (!session.ready || !session.user) { render(root, html`<div class="skeleton" style="height:200px"></div>`); return; }
   const { user, profile } = session;
@@ -311,6 +318,7 @@ export async function showAccount({ session }, context) {
     <div class="stack-6">
       ${!verified && user.email ? html`<div class="notice notice-warning"><div class="stack-2"><p>Verify your email address to place orders. We sent a link to <strong>${user.email}</strong>.</p>
         <div class="row"><button type="button" class="btn btn-secondary btn-sm" data-action="resend-verification">Resend email</button><button type="button" class="btn btn-tertiary btn-sm" data-action="check-verification">I have verified</button></div></div></div>` : ''}
+      <div data-wallet-slot></div>
       <form class="card" id="profileForm" novalidate>
         <h2 class="t-h3 mb-4">Profile</h2>
         <div class="form-grid form-grid-2">
@@ -338,6 +346,8 @@ export async function showAccount({ session }, context) {
       </div>
       <button type="button" class="btn btn-outline" data-action="sign-out">Sign out</button>
     </div>`);
+
+  walletCard(user.uid, query?.get?.('payment') || '').then((el) => $('[data-wallet-slot]', root)?.replaceWith(el)).catch((err) => console.warn(err));
 
   let place = null;
   const adInput = $('#adAddress', root);
