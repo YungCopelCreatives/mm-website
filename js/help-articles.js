@@ -158,7 +158,7 @@ var HELP_ARTICLES = [
     id: "receipts",
     audiences: ["customer"],
     title: "Receipts and invoices",
-    answer: "We email your receipt when your laundry is delivered, if your account has an email address. You can also download a PDF receipt from the order screen at any time, with the laundromat's prices, fees and VAT.",
+    answer: "We email your receipt when your laundry is delivered, if your account has an email address. You can also download a receipt from the order page at any time (on the website choose Save as PDF in the print window), with the laundromat's prices, fees and VAT.",
     keywords: ["receipt", "invoice", "tax invoice", "proof of payment", "pdf", "vat invoice", "statement", "email receipt"],
     actions: ["orders"]
   },

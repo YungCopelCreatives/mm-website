@@ -188,7 +188,7 @@ export function isSafePaymentUrl(url) {
 
 // ---- reads under RLS ----
 export const ORDER_STATUSES = ['Awaiting Payment', 'Pending', 'Accepted', 'Picked Up', 'In Progress', 'Ready for Delivery', 'Out for Delivery', 'Delivered'];
-const ORDER_COLUMNS = 'id, order_number, status, created_at, updated_at, pickup_time, pickup_address, delivery_address, total_amount, delivery_fee, service_fee, tax_amount, discount_amount, items, payment_method, driver_id, laundromat_id, delivered_at, cancellation_reason, pickup_lat, pickup_lng, laundromat:laundromats(id, name, address, phone)';
+const ORDER_COLUMNS = 'id, order_number, status, created_at, updated_at, pickup_time, pickup_address, delivery_address, total_amount, delivery_fee, service_fee, protection_fee, tax_amount, discount_amount, items, laundromat_rating, driver_rating, payment_method, driver_id, laundromat_id, delivered_at, cancellation_reason, pickup_lat, pickup_lng, laundromat:laundromats(id, name, address, phone)';
 
 export async function listMyOrders(uid) {
   const { data, error } = await sb.from('orders').select(ORDER_COLUMNS).eq('customer_id', uid).order('created_at', { ascending: false }).limit(50);
@@ -207,7 +207,7 @@ export async function getOrderPin(orderId) {
   return data?.pin || null;
 }
 
-/** Wallet balance for paying from the M&M wallet (own profile, RLS). Top-ups happen in the app (Ozow). */
+/** Wallet balance for paying from the M&M wallet (own profile, RLS). Top-ups: startTopUp below. */
 export async function getWalletBalance(uid) {
   if (!uid) return null;
   const { data, error } = await sb.from('profiles').select('wallet_balance').eq('id', uid).maybeSingle();
@@ -215,15 +215,93 @@ export async function getWalletBalance(uid) {
   return data ? Number(data.wallet_balance || 0) : null;
 }
 
-/** Driver card (name, phone, vehicle), visible to the customer only while the order is active (RLS: is_counterparty). Live position: realtime-adapter.js. */
+/** Driver card (name, phone, vehicle), visible to the customer only while the order is active.
+ *  Reads the profile_cards / driver_cards views (20261226000000_profile_privacy.sql: full profile and
+ *  driver rows are owner/admin only). Falls back to the tables while that migration is not run yet.
+ *  Live position: realtime-adapter.js. */
+async function readCard(view, table, columns, key, id) {
+  const res = await sb.from(view).select(columns).eq(key, id).maybeSingle();
+  if (!res.error) return res.data;
+  const { data } = await sb.from(table).select(columns).eq(key, id).maybeSingle();
+  return data;
+}
 export async function getDriver(driverId) {
   if (!driverId) return null;
-  const [{ data: profile }, { data: drv }] = await Promise.all([
-    sb.from('profiles').select('full_name, phone').eq('id', driverId).maybeSingle(),
-    sb.from('drivers').select('vehicle_model, vehicle_plate, vehicle_type, rating, reviews_count').eq('profile_id', driverId).maybeSingle(),
+  const [profile, drv] = await Promise.all([
+    readCard('profile_cards', 'profiles', 'full_name, phone', 'id', driverId),
+    readCard('driver_cards', 'drivers', 'vehicle_model, vehicle_plate, vehicle_type, rating, reviews_count', 'profile_id', driverId),
   ]);
   if (!profile && !drv) return null;
   return { ...(profile || {}), ...(drv || {}) };
+}
+
+/* ---------- wallet ---------- */
+export const TOPUP_MIN = 20;
+export const TOPUP_MAX = 500; // same cap as the app's wallet screen (initiate-topup allows up to R5,000)
+
+/** Last wallet movements (own rows, RLS). The sign of `amount` is the direction; only COMPLETED rows moved money. */
+export async function listWalletTransactions(uid, limit = 20) {
+  if (!uid) return [];
+  const { data, error } = await sb.from('transactions').select('id, amount, type, title, status, created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(limit);
+  if (error) throw error;
+  return data || [];
+}
+
+/** Starts an Ozow instant-EFT top-up and returns Ozow's payment page. The wallet is credited by the
+ *  ozow-webhook function once Ozow confirms, never by this page. Ozow sends the customer back to /account. */
+export async function startTopUp(amount) {
+  const data = await callFunction('initiate-topup', { auth: true, body: { amount, return_url: `${location.origin}/account` } });
+  if (!isSafePaymentUrl(data?.payment_url)) throw new Error('We couldn’t start the payment. Try again.');
+  return data.payment_url;
+}
+
+/* ---------- after-booking actions (same database functions as the app) ---------- */
+async function rpc(name, args, fallback) {
+  const { data, error } = await sb.rpc(name, args);
+  if (error) throw new Error(fallback);
+  if (data && data.success === false) throw new Error(data.error || fallback);
+  return data;
+}
+
+/** A private text-only tracking link (/t/<token>) for someone at home. Sharing again replaces the old link. */
+export async function createTrackingLink(orderId) {
+  const data = await rpc('create_tracking_link', { p_order_id: orderId }, 'We could not make a tracking link. Try again.');
+  return `${location.origin}/t/${data.token}`;
+}
+export const revokeTrackingLink = (orderId) => rpc('revoke_tracking_link', { p_order_id: orderId }, 'We could not turn the link off. Try again.');
+
+/** Rate the laundromat or the driver of a delivered order (once each). */
+export const submitReview = (orderId, targetType, rating, comment) =>
+  rpc('submit_review', { p_order_id: orderId, p_target_type: targetType, p_rating: rating, p_comment: comment || null }, 'Your rating didn’t save. Try again.');
+
+export const ISSUE_TYPES = [
+  ['damaged', 'Damaged items'],
+  ['missing', 'Missing items'],
+  ['delivery', 'Delivery problem'],
+  ['quality', 'Cleaning quality'],
+  ['other', 'Something else'],
+];
+const PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+export const MAX_ISSUE_PHOTOS = 4;
+
+/** Upload issue photos to the `media` bucket (disputes/<orderId>/<uid>/, the only folder the database accepts). */
+async function uploadIssuePhoto(orderId, uid, file) {
+  const ext = PHOTO_TYPES[file.type];
+  if (!ext) throw new Error('Please choose JPG, PNG or WebP photos.');
+  if (file.size > 8 * 1024 * 1024) throw new Error('Each photo must be under 8 MB.');
+  const path = `disputes/${orderId}/${uid}/issue_${uuidv4()}.${ext}`;
+  const { error } = await sb.storage.from('media').upload(path, file, { contentType: file.type, cacheControl: '31536000', upsert: false });
+  if (error) throw new Error('A photo didn’t upload. Check your connection and try again.');
+  return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+}
+const uuidv4 = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
+/** Report a problem with an order. Lands in the admin Disputes queue, like the app's Report an issue. */
+export async function reportProblem(order, uid, { issueType, description, photos = [] }) {
+  const photo_urls = [];
+  for (const file of photos.slice(0, MAX_ISSUE_PHOTOS)) photo_urls.push(await uploadIssuePhoto(order.id, uid, file));
+  const { error } = await sb.from('disputes').insert({ order_id: order.id, customer_id: uid, issue_type: issueType, description, photo_urls, status: 'pending' });
+  if (error) throw new Error('Your report didn’t send. Try again, or start a live chat.');
 }
 
 /** Customers may cancel while the order is still Pending (guard_orders trigger); the DB refunds automatically. */
