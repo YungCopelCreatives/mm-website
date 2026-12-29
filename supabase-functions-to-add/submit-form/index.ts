@@ -1,17 +1,27 @@
+// COPY ONLY. The live function is deployed from the app repo (supabase/functions/submit-form,
+// with _shared/http.ts and _shared/spam.ts). Change it there first.
 // submit-form: public website forms (contact, business inquiry, driver application,
 // laundromat partner application) written to Supabase with the service role.
 //
 // TO MOVE INTO THE APP REPO: copy this folder to supabase/functions/submit-form/ and apply
 // supabase-functions-to-add/migrations/20261019000000_website_forms.sql.
 // Deploy with `supabase functions deploy submit-form --no-verify-jwt` (anonymous visitors
-// submit these forms; abuse is limited by App Check, a honeypot and per-IP rate limits).
+// submit these forms). Spam protection, in order:
+//   1. App Check (reCAPTCHA Enterprise on the website). Required when FORM_REQUIRE_APP_CHECK=true
+//      (forms only, so the app is not affected) or APP_CHECK_ENFORCE=true (everything).
+//   2. Honeypot field `website` and a time trap `elapsed_ms` (humans need a few seconds).
+//   3. Content check: links, HTML/BBCode and common spam phrases.
+//   4. Rate limits per IP (hashed) and per email, plus a duplicate message check.
+// Requests caught by 2 or 3 get a normal-looking success so bots learn nothing, and are not stored.
 //
-// Request: POST { form, fields: {...}, consent: true, website: "" (honeypot), page? }
+// Request: POST { form, fields: {...}, consent: true, website: "" (honeypot), elapsed_ms?, page? }
 // Optional Authorization: Bearer <Firebase ID token> links the submission to the user.
 // Response: { success: true, id } | { success: false, error }
 import { adminClient, json, corsHeaders, requireFirebaseUser, verifyAppCheck } from "../_shared/http.ts";
+import { spamReason } from "../_shared/spam.ts";
 
-const APP_CHECK_ENFORCE = Deno.env.get("APP_CHECK_ENFORCE") === "true";
+const APP_CHECK_ENFORCE = Deno.env.get("APP_CHECK_ENFORCE") === "true"
+  || Deno.env.get("FORM_REQUIRE_APP_CHECK") === "true";
 const RATE_LIMIT_PER_HOUR = Number(Deno.env.get("FORM_RATE_LIMIT_PER_HOUR") ?? "8");
 const RATE_LIMIT_PER_EMAIL_PER_DAY = 5;
 
@@ -79,16 +89,16 @@ function validate(form: string, input: unknown): { ok: true; data: Record<string
   for (const [key, rule] of Object.entries(spec.rules)) {
     const v = raw[key];
     if (v === undefined || v === null || v === "") {
-      if (rule.required) return { ok: false, error: `Please fill in ${key.replace(/_/g, " ")}` };
+      if (rule.required) return { ok: false, error: `Fill in ${key.replace(/_/g, " ")}` };
       continue;
     }
-    if (typeof v !== "string") return { ok: false, error: `Invalid ${key.replace(/_/g, " ")}` };
+    if (typeof v !== "string") return { ok: false, error: `Check the ${key.replace(/_/g, " ")}` };
     const s = clean(v, rule.max > 300);
-    if (!s && rule.required) return { ok: false, error: `Please fill in ${key.replace(/_/g, " ")}` };
+    if (!s && rule.required) return { ok: false, error: `Fill in ${key.replace(/_/g, " ")}` };
     if (s.length > rule.max) return { ok: false, error: `${key.replace(/_/g, " ")} is too long` };
     if (rule.min && s.length < rule.min) return { ok: false, error: `${key.replace(/_/g, " ")} is too short` };
-    if (rule.pattern && s && !rule.pattern.test(s)) return { ok: false, error: `Please check the ${key.replace(/_/g, " ")}` };
-    if (rule.oneOf && !rule.oneOf.includes(s)) return { ok: false, error: `Invalid ${key.replace(/_/g, " ")}` };
+    if (rule.pattern && s && !rule.pattern.test(s)) return { ok: false, error: `Check the ${key.replace(/_/g, " ")}` };
+    if (rule.oneOf && !rule.oneOf.includes(s)) return { ok: false, error: `Check the ${key.replace(/_/g, " ")}` };
     if (s) data[key] = key === "email" ? s.toLowerCase() : s;
   }
   // unknown keys are ignored (never stored)
@@ -109,21 +119,28 @@ Deno.serve(async (req) => {
     if (len > 16_384) return json(req, { success: false, error: "Request too large" }, 413);
 
     const appCheckOk = await verifyAppCheck(req);
-    if (!appCheckOk && APP_CHECK_ENFORCE) return json(req, { success: false, error: "Please refresh the page and try again" }, 401);
+    if (!appCheckOk && APP_CHECK_ENFORCE) return json(req, { success: false, error: "Refresh the page and try again." }, 401);
 
     const body = await req.json().catch(() => null);
-    if (!body || typeof body !== "object") return json(req, { success: false, error: "Invalid request" }, 400);
-    const { form, fields, consent, website, page } = body as Record<string, unknown>;
+    if (!body || typeof body !== "object") return json(req, { success: false, error: "Something in that request was missing. Refresh and try again." }, 400);
+    const { form, fields, consent, website, page, elapsed_ms } = body as Record<string, unknown>;
 
     // Honeypot: pretend success so bots learn nothing.
     if (typeof website === "string" && website.trim() !== "") return json(req, { success: true, id: null });
 
     // POPIA: explicit consent is mandatory for every form.
-    if (consent !== true) return json(req, { success: false, error: "Please confirm that you agree to the privacy policy" }, 400);
+    if (consent !== true) return json(req, { success: false, error: "Tick the box to agree to the privacy policy." }, 400);
 
     if (typeof form !== "string") return json(req, { success: false, error: "Unknown form" }, 400);
     const result = validate(form, fields);
     if (!result.ok) return json(req, { success: false, error: result.error }, 400);
+
+    // Clear spam: answer like a success, store nothing.
+    const reason = spamReason(result.data, elapsed_ms);
+    if (reason) {
+      console.warn(`[submit-form] dropped ${form} as spam (${reason})`);
+      return json(req, { success: true, id: null });
+    }
 
     // Optional signed-in user (never required for these forms).
     let uid: string | null = null;
@@ -145,12 +162,20 @@ Deno.serve(async (req) => {
       db.from("form_submission_log").select("id", { count: "exact", head: true }).eq("email_hash", emailHash).gte("created_at", dayAgo),
     ]);
     if ((ipCount ?? 0) >= RATE_LIMIT_PER_HOUR || (emailCount ?? 0) >= RATE_LIMIT_PER_EMAIL_PER_DAY) {
-      return new Response(JSON.stringify({ success: false, error: "Too many submissions. Please try again later." }), {
+      return new Response(JSON.stringify({ success: false, error: "You've sent a lot in a short time. Wait a few minutes and try again." }), {
         status: 429, headers: { ...corsHeaders(req), "Content-Type": "application/json", "Retry-After": "3600" },
       });
     }
 
     const { table } = FORMS[form];
+
+    // Same message sent again within a day: say it worked, store it once.
+    const message = result.data.message ?? result.data.notes;
+    if (message && result.data.email) {
+      const { count: dupes } = await db.from(table).select("id", { count: "exact", head: true })
+        .eq("email", result.data.email).eq(result.data.message ? "message" : "notes", message).gte("created_at", dayAgo);
+      if ((dupes ?? 0) > 0) return json(req, { success: true, id: null });
+    }
     const { data: row, error } = await db.from(table).insert({
       ...result.data,
       user_id: uid,
@@ -161,7 +186,7 @@ Deno.serve(async (req) => {
     }).select("id").single();
     if (error) {
       console.error(`[submit-form] insert into ${table} failed: ${error.message}`);
-      return json(req, { success: false, error: "We could not save this. Please try again." }, 500);
+      return json(req, { success: false, error: "We couldn't save this. Try again." }, 500);
     }
 
     await db.from("form_submission_log").insert({ form, ip_hash: ipHash, email_hash: emailHash });
@@ -169,6 +194,6 @@ Deno.serve(async (req) => {
     return json(req, { success: true, id: row.id });
   } catch (err) {
     console.error("[submit-form] unexpected error:", (err as Error)?.message);
-    return json(req, { success: false, error: "Something went wrong. Please try again." }, 500);
+    return json(req, { success: false, error: "Something went wrong on our side. Try again in a moment." }, 500);
   }
 });

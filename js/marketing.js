@@ -1,7 +1,7 @@
 // Marketing pages: live "from" prices, the partner list and the public forms.
 // Light on purpose: no Firebase/Supabase SDK. The SDK (needed for App Check on form submits)
 // is only fetched when someone starts filling in a form.
-import { $, $$, html, render, money, busy, validate, setStatus } from './ui.js';
+import { $, $$, html, render, money, busy, validate, setStatus, armSpamTrap, formElapsed } from './ui.js';
 import { getPricing, listLaundromatsPublic, publicConfigured } from './public-api.js';
 import { renderAppCtas } from './site.js';
 
@@ -102,6 +102,7 @@ const backend = () => import('./backend.js');
 
 function bindForms() {
   for (const form of $$('form[data-form]')) {
+    armSpamTrap(form);
     form.addEventListener('focusin', () => { backend().catch(() => {}); }, { once: true });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -110,7 +111,7 @@ function bindForms() {
       const f = new FormData(form);
       const fields = {};
       for (const k of FORM_FIELDS[kind]) { const v = String(f.get(k) ?? '').trim(); if (v) fields[k] = v; }
-      const body = { form: kind, fields, consent: f.get('consent') === 'on', website: String(f.get('website') || ''), page: location.pathname };
+      const body = { form: kind, fields, consent: f.get('consent') === 'on', website: String(f.get('website') || ''), elapsed_ms: formElapsed(form), page: location.pathname };
       const restore = busy(form.querySelector('[type=submit]'), 'Sending');
       setStatus(form, '');
       try {
