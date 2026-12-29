@@ -14,7 +14,7 @@
 // requests for a person and anything we are not sure about go straight to the team.
 //
 // Loaded only when someone opens the chat (or has a chat in progress), so marketing pages stay light.
-import { $, esc, setStatus, toast } from './ui.js';
+import { $, esc, setStatus, toast, armSpamTrap, looksLikeBot } from './ui.js';
 import { classifyMessage, HELP_ARTICLES, helpTopics, searchHelp } from './help-articles.js';
 
 const cfg = window.__MM_CONFIG__ || {};
@@ -437,11 +437,13 @@ function drawStart(body, foot) {
       <div class="field"><label class="label" for="chatEmail">Email</label><input class="input" id="chatEmail" name="email" type="email" autocomplete="email" required maxlength="254"><span class="hint">So we can reply if you leave the page.</span></div>
       <div class="field"><label class="label" for="chatFirst">Message</label><textarea class="textarea" id="chatFirst" name="message" required maxlength="${MAX}" rows="3"></textarea></div>
       <div class="chat-suggest" data-chat-suggest aria-live="polite"></div>
+      <div class="honeypot" aria-hidden="true"><label>Leave empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
       <p class="hint">We use these details only to answer you, as set out in the <a class="text-link" href="/privacy" data-link>privacy policy</a>.</p>
       <button class="btn btn-primary btn-block" type="submit">Start chat</button>
       <p class="form-status" role="status" aria-live="polite"></p>
     </form>`;
   const form = $('[data-chat-start]', body);
+  armSpamTrap(form);
   const startAnswer = $('[data-start-answer]', body);
   const showArticle = (article) => {
     startAnswer.innerHTML = `<div class="chat-answer"><p class="chat-answer-title">${esc(article.title)}</p><p class="chat-answer-body">${esc(article.answer)}</p>
@@ -473,6 +475,7 @@ function drawStart(body, foot) {
     for (const el of [form.firstName, form.surname, form.email, form.message]) el.removeAttribute('aria-invalid');
     const bad = !first ? form.firstName : !surname ? form.surname : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? form.email : !message ? form.message : null;
     if (bad) { bad.setAttribute('aria-invalid', 'true'); bad.focus(); setStatus(form, 'Fill in your first name, surname, a valid email and a message.', 'error'); return; }
+    if (looksLikeBot(form)) { setStatus(form, 'We couldn’t start the chat. Use the contact form instead.', 'error'); return; }
     const btn = $('button[type="submit"]', form);
     btn.disabled = true;
     setStatus(form, 'Starting chat');
